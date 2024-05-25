@@ -1,0 +1,4 @@
+xpfem/__pycache__/*
+xpfem/*/__pycache__
+*.dat
+*.DAT
