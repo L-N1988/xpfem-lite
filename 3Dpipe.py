@@ -2,8 +2,8 @@ import numpy as np
 import xpfem as fem
 
 # read the mesh
-dir = 'input\\pipe'
-mesh=fem.mesh.readtxt(dir+'\\'+'NLIST.dat',dir+'\\'+'ELIST.dat',dim=3)
+dir = 'input/pipe'
+mesh=fem.mesh.readtxt(dir+'/'+'NLIST.DAT',dir+'/'+'ELIST.DAT',dim=3)
 # Define Sets
 set = {'set1':np.arange(0,mesh.sumElem)}
 
@@ -19,12 +19,12 @@ trcounter = 0
 region = fem.Region(mesh,umat,ndim,mnode,trcounter)
 # 压力边界条件
 Numman = fem.transPress(mnode, ndim)
-Numman.loadPress(filename=dir+'\\'+'press.dat')
+Numman.loadPress(filename=dir+'/'+'press.dat')
 Numman.transpress(mesh.points,mesh.cells)
 
 # 位移边界条件
 fix = fem.fixBoundary(ndim,method = 'change_1')
-fix.loadFix(filename=dir+'\\'+'fixNode.dat')
+fix.loadFix(filename=dir+'/'+'fixNode.DAT')
 fix.fixValue()
 
 # 创建FEM求解
