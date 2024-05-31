@@ -5,3 +5,4 @@ xpfem/*/__pycache__
 *.pyc
 *.pyo
 .fem
+.pdbrc

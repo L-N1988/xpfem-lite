@@ -37,17 +37,21 @@ class GlobalK3D:
         # 按照单元进行循环
         ID = 0
         for name in umat.nameList:
+            # material stiffness matrix
             D = umat.part[name].hessian()
 
             for elemID in umat.set[name]:
                 ID = ID+1
                 K = self.elemK3D(x[elemID, :], y[elemID, :], z[elemID, :], D)
                 nodeID = elem[elemID, :]
+                # Create a list of degrees of freedom IDs for the current element
                 ndfID = np.zeros(3 * self.mnode)
                 ndfID[0::3] = nodeID * 3
                 ndfID[1::3] = nodeID * 3 + 1
                 ndfID[2::3] = nodeID * 3 + 2
                 ddd = np.tile(ndfID, (3 * self.mnode, 1))
+                # u, v, a are row indices, column indices, and values 
+                # of the global stiffness matrix in a sparse format.
                 u[nnz0*(ID-1):nnz0*ID] = ddd.flatten('F')
                 v[nnz0*(ID-1):nnz0*ID] = np.tile(ndfID, 3 * self.mnode)
                 a[nnz0*(ID-1):nnz0*ID] = K.flatten('F')
@@ -64,11 +68,12 @@ class GlobalK3D:
             xi, eta, zeta = self.gauss_int.points[i]
             weight = self.gauss_int.weights[i]
             J, B = self.elemB3D(x, y, z, xi,eta,zeta)
-            Ke = Ke + weight * np.dot(np.dot(B.T, D), B)  * np.linalg.det(J)
+            Ke = Ke + weight * np.dot(np.dot(B.T, D), B) * np.linalg.det(J)
 
         return Ke
 
     def elemB3D(self, x, y, z, ks, yt, zita):
+        # 6 means 3 normal strains plus 3 shear strains in 3D
         B = np.zeros((6, 3 * self.mnode))
         N_ks, N_yt, N_zita = self.Dfun.dfun3D(ks, yt, zita)
         NksNytNzita = np.concatenate((N_ks.T, N_yt.T, N_zita.T))

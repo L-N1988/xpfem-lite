@@ -15,7 +15,7 @@ class Mesh():
         header = "<xpfem Mesh object>"
         points = f"  Number of points: {len(self.points)}"
         cells_header = "  Number of cells:"
-        cells = [f"    {self.cell_type}: {self.ncells}"]
+        cells = [f"    {self.cell_type}: {self.sumElem}"]
 
         return "\n".join([header, points, cells_header, *cells])
 

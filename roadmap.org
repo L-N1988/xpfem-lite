@@ -1,0 +1,21 @@
+#+title: Roadmap
+* TODO 未知变量
+- Region class: trcounter
+
+* class 的说明
+- [ ] [[file:xpfem/material/_models_linear_elasticity.py][LinearElastic]] 增加repr函数说明类的参数
+
+* FEM_dynamic 的开发
+- [ ] 中心差分算法
+- [ ] Newmark-beta 算法
+- [ ] Wilson-theta 算法
+
+* 第二类边界条件的开发
+
+* 增加算例
+- [ ] 网格
+- [ ] 边界条件
+- [ ] 求解势流?
+
+* 结果正确性验证
+结合Ansys仿真结果
