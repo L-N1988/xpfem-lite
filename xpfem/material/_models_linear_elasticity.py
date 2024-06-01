@@ -1,5 +1,6 @@
 import numpy as np
 
+
 def lame_converter(E, nu):
     """Convert material parameters to first and second Lamé - constants.
 
@@ -24,9 +25,10 @@ def lame_converter(E, nu):
     return lmbda, mu
 
 class LinearElastic:
-    def __init__(self, E=None, nu=None):
+    def __init__(self, E=None, nu=None, rho=None):
         self.E = E
         self.nu = nu
+        self.rho = rho
         self.elasticity = self.hessian
 
     def hessian(self, E=None,nu = None):
@@ -72,11 +74,14 @@ class LinearElasticPlaneStrain:
         Young's modulus.
     nu : float
         Poisson ratio.
+    rho: float
+        Density
 
     """
-    def __init__(self, E, nu):
+    def __init__(self, E, nu, rho=None):
         self.E = E
         self.nu = nu
+        self.rho = rho
         self.elasticity = self.hessian
 
     def hessian(self, E=None,nu = None):
@@ -121,12 +126,15 @@ class LinearElasticPlaneStress:
         Young's modulus.
     nu : float
         Poisson ratio.
+    rho: float
+        Density.
 
     """
 
-    def __init__(self, E, nu, name=None):
+    def __init__(self, E, nu, rho=None, name=None):
         self.E = E
         self.nu = nu
+        self.rho = rho
         self.name=name
         self.elasticity = self.hessian
 
