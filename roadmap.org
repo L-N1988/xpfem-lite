@@ -1,6 +1,16 @@
 #+title: Roadmap
 * TODO 未知变量
 - Region class: trcounter
+- 3维表面压力转化为等效节点力中的矩阵运算:
+  #+begin_src python
+adjoint_J = self.calculateJ(x, y, z, xi, eta, zeta)
+shapeFunc = self.Shapefunc.fun(xi, eta, zeta)
+press = press + w[i - 1] * w[j - 1] * np.outer(
+    shapeFunc,
+    np.dot(normal[face[n - 1], :], adjoint_J.T)
+)
+  #+end_src
+
 
 * class 的说明
 - [ ] [[file:xpfem/material/_models_linear_elasticity.py][LinearElastic]] 增加repr函数说明类的参数
@@ -16,6 +26,7 @@
 - [ ] 网格
 - [ ] 边界条件
 - [ ] 求解势流?
+- [ ] 求解碰撞?
 
 * 结果正确性验证
 结合Ansys仿真结果

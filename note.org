@@ -1,3 +1,4 @@
 #+title: Note
 * shape function
-+ 二维八节点：https://www.meil.pw.edu.pl/zwmik/content/download/50088/264514/file/FEM_1_9_8node_2D.pdf
++ 二维八节点形函数：https://www.meil.pw.edu.pl/zwmik/content/download/50088/264514/file/FEM_1_9_8node_2D.pdf
++ 表面力转化为节点力: [[file:xpfem/boundary/_transpress.py][transpress.py]] 和 http://rickbradford.co.uk/NodalForcesEquivalenttoPressure.pdf
