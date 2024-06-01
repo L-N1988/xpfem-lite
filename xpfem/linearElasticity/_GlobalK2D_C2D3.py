@@ -12,7 +12,7 @@ class GlobalK2D_C2D3:
         a = np.array([])
         x = np.zeros((sumElem, 3))
         y = np.zeros((sumElem, 3))
-        for m in range(1, 4):
+        for m in range(1, 3 + 1):
             x[:, m - 1] = node[elem[:, m - 1], 0]
             y[:, m - 1] = node[elem[:, m - 1], 1]
         for n in range(1, sumElem + 1):
@@ -20,7 +20,7 @@ class GlobalK2D_C2D3:
             Mu = MU[n - 1]
             K = self.elemK2D(x[n - 1, :], y[n - 1, :], Ex, Mu)
             nodeID = elem[n - 1, :]
-            ndfID = np.zeros(6)
+            ndfID = np.zeros(2*3)
             ndfID[0::2] = nodeID * 2
             ndfID[1::2] = nodeID * 2 + 1
             ddd = np.tile(ndfID, (6, 1))

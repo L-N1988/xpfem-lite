@@ -6,3 +6,4 @@ xpfem/*/__pycache__
 *.pyo
 .fem
 .pdbrc
+*.wlnb

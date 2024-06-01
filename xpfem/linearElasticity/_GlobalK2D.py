@@ -1,20 +1,22 @@
 import numpy as np
+
 from xpfem import shapefunction
+
 
 class GlobalK2D:
     def __init__(self, mnode):
         self.Dfun= shapefunction.Dfun(mnode)
         self.mnode = mnode
+        self.ndim = 2
 
     def GK(self, region): # region.mesh.cells, region.mesh.points, region.umat
         elem = region.mesh.cells
         node = region.mesh.points
         umat = region.umat
-        
 
         sumElem = elem.shape[0]
 
-        nnz = sumElem*(self.mnode*2)*(self.mnode*2)
+        nnz = sumElem * (self.mnode * self.ndim)*(self.mnode * self.ndim)
 
         
         u = np.zeros(nnz,dtype='int64')
@@ -37,14 +39,18 @@ class GlobalK2D:
                 ndfID[0::2] = nodeID * 2
                 ndfID[1::2] = nodeID * 2+1
                 ddd = np.tile(ndfID, (2 * self.mnode, 1))
+                # FIXME: why use concate instead of assigning values
+                # the first nnz entries are all zeros??? for what
+                # u, v, a的前nnz项均为0，后续以u, v为下标创建稀疏矩阵仅是将前nnz个0项求和后累加到[0, 0]的位置
+                # 因此完全无必要预先申请nnz大小的向量
+                # TODO: reduce u, v, a length
                 u = np.concatenate((u, ddd.flatten('F')))
-                v = np.concatenate((v,  np.tile(ndfID, 2 * self.mnode)))
+                v = np.concatenate((v,  np.tile(ndfID, self.ndim * self.mnode)))
                 a = np.concatenate((a, K.flatten('F')))
         return u, v, a
 
     def elemK2D(self, x, y, D):
-        Ke = np.zeros((self.mnode * 2, self.mnode * 2))
-
+        Ke = np.zeros((self.mnode * self.ndim, self.mnode * self.ndim))
 
         if self.mnode == 8:
             nip = 3
@@ -58,11 +64,11 @@ class GlobalK2D:
         for m in range(1, nip+1):
             for n in range(1, nip+1):
                 J, B = self.elemB2D(x, y, ks[n - 1], ks[m - 1])
-                Ke = Ke + w[m - 1] * w[n - 1] * np.dot(np.dot(B.T, D), B) * np.linalg.det(J)
+                Ke = Ke + w[m - 1] * w[n - 1] * B.T @ D @ B * np.linalg.det(J)
         return Ke
 
     def elemB2D(self, x, y, ks, yt):
-        B = np.zeros((3, 2 * self.mnode))
+        B = np.zeros((3, self.ndim * self.mnode))
         N_ks, N_yt = self.Dfun.dfun2D(ks, yt)
         NksNyt = np.concatenate((N_ks.T, N_yt.T))
         xy = np.concatenate((x.reshape(1, -1), y.reshape(1, -1)))

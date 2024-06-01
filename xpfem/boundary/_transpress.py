@@ -1,14 +1,17 @@
+import os.path
+
 import numpy as np
 
 from xpfem import shapefunction
 
 
 class transPress:
-    def __init__(self, mnode, ndim):
+    def __init__(self, mnode, ndim, projectDir=None):
         self.Dfun = shapefunction.Dfun(mnode)
         self.Shapefunc = shapefunction.Shapefunc(mnode, ndim)
         self.mnode = mnode
         self.ndim = ndim
+        self.dir = projectDir
 
     def loadPress(self, filename="press.dat"):
         self.press = np.loadtxt(filename)
@@ -18,141 +21,157 @@ class transPress:
         sumPre = self.press.shape[0]
         sumNode = node.shape[0]
         nodeForce = np.zeros([sumNode, self.ndim])
+        
+        if sumPre != 0:
+            elemP = self.press[:, 0]
+            face = self.press[:, 1]
+            pres = self.press[:, 2]
 
-        elemP = self.press[:, 0]
-        face = self.press[:, 1]
-        pres = self.press[:, 2]
+            elemP = elemP - 1
+            face = face - 1
+            elemP = elemP.astype("int")
+            face = face.astype("int")
 
-        elemP = elemP - 1
-        face = face - 1
-        elemP = elemP.astype("int")
-        face = face.astype("int")
+            nip = 3  # number of integration points
+            ks = np.array(
+                [-0.774596669241483, 0, 0.774596669241483]
+            )  # integration points
+            w = np.array(
+                [0.55555555555556, 0.888888888888888889, 0.55555555555556]
+            )  # weights
 
-        nip = 3  # number of integration points
-        ks = np.array(
-            [-0.774596669241483, 0, 0.774596669241483]
-        )  # integration points
-        w = np.array(
-            [0.55555555555556, 0.888888888888888889, 0.55555555555556]
-        )  # weights
-
-        if self.ndim == 2:
-            if self.mnode == 4:
-                faceNode = np.array(
-                    [
-                        [1, 2], 
-                        [2, 3], 
-                        [3, 4], 
-                        [4, 1], 
-                    ], dtype=int
-                ) - 1
-            else:
-                faceNode = np.array(
-                    [
-                        [1, 2, 5], 
-                        [2, 3, 6], 
-                        [3, 4, 7], 
-                        [4, 1, 8],
-                    ], dtype=int
-                ) - 1
-        else:
-            if self.mnode == 8:
-                faceNode = (
-                    np.array(
-                        [
-                            [1, 4, 3, 2],
-                            [1, 2, 6, 5],
-                            [2, 3, 7, 6],
-                            [3, 4, 8, 7],
-                            [1, 5, 8, 4],
-                            [5, 6, 7, 8],
-                        ], dtype=int,
-                    ) - 1
-                )
-            else:
-                faceNode = (
-                    np.array(
-                        [
-                            [1, 4, 3, 2, 9, 12, 11, 10],
-                            [1, 2, 6, 5, 9, 18, 13, 17],
-                            [2, 3, 7, 6, 10, 19, 14, 18],
-                            [3, 4, 8, 7, 11, 20, 15, 19],
-                            [1, 5, 8, 4, 17, 16, 20, 12],
-                            [5, 6, 7, 8, 13, 14, 15, 16],
-                        ], dtype=int,
-                    ) - 1
-                )
-
-        if self.ndim == 2:
-            for i in range(1, sumPre + 1):
-                bNode = elem[
-                    elemP[i - 1], faceNode[face[i - 1], :]
-                ]  # element boundary nodeIDs
+            if self.ndim == 2:
                 if self.mnode == 4:
-                    p = 0.5 * pres[i - 1] * np.array(
+                    faceNode = np.array(
                         [
-                            node[bNode[0], 1] - node[bNode[1], 1],
-                            node[bNode[1], 0] - node[bNode[0], 0],
-                        ]
-                    )
-                elif self.mnode == 8:
-                    p = pres[i - 1] * np.array(
+                            [1, 2], 
+                            [2, 3], 
+                            [3, 4], 
+                            [4, 1], 
+                        ], dtype=int
+                    ) - 1
+                else:
+                    faceNode = np.array(
                         [
-                            1 / 2 * node[bNode[0], 1]
-                            + 1 / 6 * node[bNode[1], 1]
-                            - 2 / 3 * node[bNode[2], 1],
-                            -1 / 2 * node[bNode[0], 0]
-                            + 1 / 6 * node[bNode[1], 0]
-                            - 2 / 3 * node[bNode[2], 0],
-                            -1 / 6 * node[bNode[0], 1]
-                            + 1 / 2 * node[bNode[1], 1]
-                            - 2 / 3 * node[bNode[2], 1],
-                            1 / 6 * node[bNode[0], 0]
-                            + 1 / 2 * node[bNode[1], 0]
-                            - 2 / 3 * node[bNode[2], 0],
-                            2 / 3 * node[bNode[0], 1] - node[bNode[1], 1],
-                            -2 / 3 * node[bNode[0], 0] - node[bNode[1], 0],
-                        ]
+                            [1, 2, 5], 
+                            [2, 3, 6], 
+                            [3, 4, 7], 
+                            [4, 1, 8],
+                        ], dtype=int
+                    ) - 1
+            else:
+                if self.mnode == 8:
+                    faceNode = (
+                        np.array(
+                            [
+                                [1, 4, 3, 2],
+                                [1, 2, 6, 5],
+                                [2, 3, 7, 6],
+                                [3, 4, 8, 7],
+                                [1, 5, 8, 4],
+                                [5, 6, 7, 8],
+                            ], dtype=int,
+                        ) - 1
+                    )
+                else:
+                    faceNode = (
+                        np.array(
+                            [
+                                [1, 4, 3, 2, 9, 12, 11, 10],
+                                [1, 2, 6, 5, 9, 18, 13, 17],
+                                [2, 3, 7, 6, 10, 19, 14, 18],
+                                [3, 4, 8, 7, 11, 20, 15, 19],
+                                [1, 5, 8, 4, 17, 16, 20, 12],
+                                [5, 6, 7, 8, 13, 14, 15, 16],
+                            ], dtype=int,
+                        ) - 1
                     )
 
-                nodeForce[bNode, :] = nodeForce[bNode, :] - p
-
-        if self.ndim == 3:
-            normal = np.array(
-                [[0, 0, -1], [1, 0, 0], [0, 1, 0], [-1, 0, 0], [0, -1, 0], [0, 0, 1]]
-            )
-            for n in range(1, sumPre + 1):
-                press = np.zeros((self.mnode, self.ndim))
-                x = node[elem[elemP[n - 1], :], 0]
-                y = node[elem[elemP[n - 1], :], 1]
-                z = node[elem[elemP[n - 1], :], 2]
-
-                for i in range(1, nip + 1):
-                    for j in range(1, nip + 1):
-                        if face[n - 1] == 0:
-                            xi, eta, zeta = ks[i - 1], ks[j - 1], -1
-                        elif face[n - 1] == 1:
-                            xi, eta, zeta = 1, ks[i - 1], ks[j - 1]
-                        elif face[n - 1] == 2:
-                            xi, eta, zeta = ks[i - 1], 1, ks[j - 1]
-                        elif face[n - 1] == 3:
-                            xi, eta, zeta = -1, ks[i - 1], ks[j - 1]
-                        elif face[n - 1] == 4:
-                            xi, eta, zeta = ks[i - 1], -1, ks[j - 1]
-                        elif face[n - 1] == 5:
-                            xi, eta, zeta = ks[i - 1], ks[j - 1], 1
-
-                        adjoint_J = self.calculateJ(x, y, z, xi, eta, zeta)
-                        shapeFunc = self.Shapefunc.fun(xi, eta, zeta)
-                        press = press + w[i - 1] * w[j - 1] * np.outer(
-                            shapeFunc, np.dot(normal[face[n - 1], :], adjoint_J.T)
+            if self.ndim == 2:
+                for i in range(1, sumPre + 1):
+                    bNode = elem[elemP[i - 1], faceNode[face[i - 1], :]]  # element boundary (face) nodeIDs
+                    if self.mnode == 4:
+                        p = 0.5 * pres[i - 1] * np.array(
+                            [
+                                node[bNode[0], 1] - node[bNode[1], 1],
+                                node[bNode[1], 0] - node[bNode[0], 0],
+                            ]
+                        )
+                    elif self.mnode == 8:
+                        p = pres[i - 1] * np.array(
+                            [
+                                1 / 2 * node[bNode[0], 1]
+                                + 1 / 6 * node[bNode[1], 1]
+                                - 2 / 3 * node[bNode[2], 1],
+                                -1 / 2 * node[bNode[0], 0]
+                                + 1 / 6 * node[bNode[1], 0]
+                                - 2 / 3 * node[bNode[2], 0],
+                                -1 / 6 * node[bNode[0], 1]
+                                + 1 / 2 * node[bNode[1], 1]
+                                - 2 / 3 * node[bNode[2], 1],
+                                1 / 6 * node[bNode[0], 0]
+                                + 1 / 2 * node[bNode[1], 0]
+                                - 2 / 3 * node[bNode[2], 0],
+                                2 / 3 * node[bNode[0], 1] - node[bNode[1], 1],
+                                -2 / 3 * node[bNode[0], 0] - node[bNode[1], 0],
+                            ]
                         )
 
-                # press = press.flatten()
-                elemNode = elem[elemP[n - 1], :]
-                nodeForce[elemNode, :] = nodeForce[elemNode, :] + press * pres[n - 1]
+                    nodeForce[bNode, :] = nodeForce[bNode, :] - p
+
+            if self.ndim == 3:
+                # normal vector of each face
+                normal = np.array(
+                    [
+                        [0, 0, -1], # -z
+                        [1, 0, 0],  # +x
+                        [0, 1, 0],  # +y
+                        [-1, 0, 0], # -x
+                        [0, -1, 0], # -y
+                        [0, 0, 1],  # +z
+                    ]
+                )
+                for n in range(1, sumPre + 1):
+                    press = np.zeros((self.mnode, self.ndim))
+                    x = node[elem[elemP[n - 1], :], 0]
+                    y = node[elem[elemP[n - 1], :], 1]
+                    z = node[elem[elemP[n - 1], :], 2]
+
+                    for i in range(1, nip + 1):
+                        for j in range(1, nip + 1):
+                            if face[n - 1] == 0:
+                                xi, eta, zeta = ks[i - 1], ks[j - 1], -1
+                            elif face[n - 1] == 1:
+                                xi, eta, zeta = 1, ks[i - 1], ks[j - 1]
+                            elif face[n - 1] == 2:
+                                xi, eta, zeta = ks[i - 1], 1, ks[j - 1]
+                            elif face[n - 1] == 3:
+                                xi, eta, zeta = -1, ks[i - 1], ks[j - 1]
+                            elif face[n - 1] == 4:
+                                xi, eta, zeta = ks[i - 1], -1, ks[j - 1]
+                            elif face[n - 1] == 5:
+                                xi, eta, zeta = ks[i - 1], ks[j - 1], 1
+
+                            adjoint_J = self.calculateJ(x, y, z, xi, eta, zeta)
+                            shapeFunc = self.Shapefunc.fun(xi, eta, zeta)
+                            press = press + w[i - 1] * w[j - 1] * np.outer(
+                                shapeFunc, 
+                                np.dot(normal[face[n - 1], :], adjoint_J.T)
+                            )
+
+                    # press = press.flatten()
+                    elemNode = elem[elemP[n - 1], :]
+                    nodeForce[elemNode, :] = nodeForce[elemNode, :] + press * pres[n - 1]
 
         nodeForce = -nodeForce.reshape(-1)
+
+        # Load pre-defined node force from file
+        if os.path.isfile(self.dir + "/" + "nodeForce.DAT"):
+            nF = np.loadtxt(self.dir + "/" + "nodeForce.DAT")
+            nF = nF[1:, :] # delete first zeros row
+            # each row = [nodeID, DOF(1 for x, 2 for y, 3 for z), force]
+            nF_index = ((nF[:, 0] - 1) * self.ndim + nF[:, 1] - 1).astype(int)
+            nodeForce[nF_index] += nF[:, 2] # add pre-defined node forces to nodes
         self.nodeForce = nodeForce
 
     def calculateJ(self, x, y, z, ks, yt, zita):
@@ -160,6 +179,11 @@ class transPress:
         NksNytNzita = np.concatenate((N_ks.T, N_yt.T, N_zita.T))
         xyz = np.concatenate((x.reshape(1, -1), y.reshape(1, -1), z.reshape(1, -1)))
         J = np.dot(NksNytNzita, xyz.T)
+        # Jacobian = [
+        #   [x_xi, y_xi, z_xi],
+        #   [x_eta, y_eta, z_eta],
+        #   [x_zeta, y_zeta, z_zeta]
+        # ]
         adjoint_J = np.array(
             [
                 [

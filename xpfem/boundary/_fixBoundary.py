@@ -1,5 +1,7 @@
 import numpy as np
+
 from ._Direct import Direct
+
 
 class fixBoundary(Direct):
     def __init__(self,ndim,method = 'change_1'):
@@ -16,5 +18,5 @@ class fixBoundary(Direct):
         super().__init__(dof, value)
 
     def expandNdf(self,fixNode):
-        fixNodeNew = ((fixNode[:, 0] - 1) * self.ndim + fixNode[:, 1]-1).astype('int')
+        fixNodeNew = ((fixNode[:, 0] - 1) * self.ndim + fixNode[:, 1] - 1).astype('int')
         return fixNodeNew

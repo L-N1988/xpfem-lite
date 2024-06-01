@@ -25,23 +25,33 @@ class GlobalK2D_C2D6:
             ndfID[0::2] = nodeID * 2
             ndfID[1::2] = nodeID * 2 + 1
             ddd = np.tile(ndfID, (2 * 6, 1))
-            u = np.concatenate((u, ddd.flatten('F')))
+            u = np.concatenate((u, ddd.flatten("F")))
             v = np.concatenate((v, np.tile(ndfID, 2 * 6)))
-            a = np.concatenate((a, K.flatten('F')))
+            a = np.concatenate((a, K.flatten("F")))
         return u, v, a
 
     def elemK2D(self, x, y, Ex, mu):
         Ke = np.zeros((6 * 2, 6 * 2))
         if self.isStress == 1:
             # 平面应力
-            D = Ex / (1 - mu ** 2) * np.array([[1, mu, 0], [mu, 1, 0], [0, 0, (1 - mu) / 2]])
+            D = (
+                Ex / (1 - mu**2)
+                * np.array([[1, mu, 0], [mu, 1, 0], [0, 0, (1 - mu) / 2]])
+            )
         else:
             # 平面应变
-            D = Ex * (1 - mu) / ((1 + mu) * (1 - 2 * mu)) * np.array(
-                [[1, mu / (1 - mu), 0], [mu / (1 - mu), 1, 0], [0, 0, (1 - 2 * mu) / (2 * (1 - mu))]])
+            D = (
+                Ex * (1 - mu) / ((1 + mu) * (1 - 2 * mu))
+                * np.array(
+                    [
+                        [1, mu / (1 - mu), 0],
+                        [mu / (1 - mu), 1, 0],
+                        [0, 0, (1 - 2 * mu) / (2 * (1 - mu))],
+                    ]
+                )
+            )
         nip = 3
-        ks = np.array([[1/6, 2 / 3],
-                       [2 / 3, 1 / 6], [1 / 6, 1 / 6]])
+        ks = np.array([[1 / 6, 2 / 3], [2 / 3, 1 / 6], [1 / 6, 1 / 6]])
         w = [1 / 3, 1 / 3, 1 / 3]
         for n in range(1, nip + 1):
             J, B = self.elemB2D(x, y, ks[n - 1, 0], ks[n - 1, 1])
