@@ -1,5 +1,4 @@
 import numpy as np
-import scipy as sci
 from scipy.sparse.linalg import spsolve
 
 
@@ -15,13 +14,16 @@ class FEM_Solve:
         ndim = region.ndim
         sumNode = region.mesh.sumNode
 
-        x = np.zeros(sumNode * ndim, sumStep)
-        xn = sci.sparse(np.zeros(sumNode * ndim, 1)).tocsr()
+        x = np.zeros((sumNode * ndim, sumStep))
+        xn = np.zeros((sumNode * ndim, 1))
         vn = xn
-        an = spsolve(M, F - C @ vn - K @ xn)  # FIXME: check solution
+
+        an = spsolve(M, F - C @ vn - K @ xn) # TODO: make sure return is a matrix
+        # FIXME: b is matrix, but spsolve doesn't return a matrix
+        an = an.reshape(-1, 1) # augment one shape dimension
 
         # NewMark beta method coeffs
-        a0 = 1 / (beta * dt ^ 2)
+        a0 = 1 / (beta * dt**2)
         a1 = gamma / (beta * dt)
         a2 = 1 / (beta * dt)
         a3 = 1 / (2 * beta) - 1
@@ -42,12 +44,15 @@ class FEM_Solve:
 
             # next step results
             xnp = spsolve(K, f)
+            # TODO: xnp shape is (l,) not (l,1)
+            xnp = xnp.reshape(-1, 1)
+            # attention: (l,) - (l,1) broadcasting to (l, l)
             anp = a0 * (xnp - xn) - a2 * vn - a3 * an
             vnp = vn + a6 * an + a7 * anp
 
             an = anp
             vn = vnp
             xn = xnp
-            x[:, n] = xn.todense()
+            x[:, n] = xn.ravel() # convert xn to 1d array
 
         return x

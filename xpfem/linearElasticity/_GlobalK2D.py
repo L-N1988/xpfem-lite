@@ -68,6 +68,7 @@ class GlobalK2D:
         return Ke
 
     def elemB2D(self, x, y, ks, yt):
+        # 3 rows for 2 normal stress and 1 shear stress
         B = np.zeros((3, self.ndim * self.mnode))
         N_ks, N_yt = self.Dfun.dfun2D(ks, yt)
         NksNyt = np.concatenate((N_ks.T, N_yt.T))

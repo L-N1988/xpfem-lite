@@ -6,7 +6,7 @@ class Shapefunc:
         self.mnode = mnode
         self.ndim = ndim
 
-    def fun(self, ks, yt, zita):
+    def fun(self, ks, yt, zita=None): # 2D only uses xi and eta args
         N = np.zeros(self.mnode)
         if self.ndim == 2:
             if self.mnode == 4:

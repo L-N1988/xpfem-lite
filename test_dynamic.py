@@ -39,6 +39,9 @@ fix.fixValue()
 Fe_analysis = fem.FEM_Solver_linearElasticity()
 Fe_analysis.FEM_dynamic(region, Numman, fix, alpha1, alpha2, sumTime, dt)
 
+# 后处理
+np.savetxt('test_dynamic.csv', Fe_analysis.u, delimiter=',') # save displacement in time
+
 # # 后处理
 # post = fem.Post(ndim, mnode)
 # # post.showDisplacement(region,Fe_analysis.u,direction = 'sum') # direction: x,y,z,sum,all

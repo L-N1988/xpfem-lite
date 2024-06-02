@@ -65,7 +65,6 @@ class FEM_Solver_linearElasticity(FEM_Solve):
         GK_u, GK_v, GK_a = globalK.GK(
             region
         )  # region.mesh.cells, region.mesh.points, region.umat
-        # FIXME: check GM
         GM = globalM.GM(region)
 
         nodeForce = Numman.nodeForce
@@ -79,5 +78,5 @@ class FEM_Solver_linearElasticity(FEM_Solve):
 
         C = alpha1 * GM + alpha2 * GK
         displacement = self.Newmark(region, GK, GM, C, force, sumTime, dt)
-        super.__init__(GK, force, displacement)
+        super().__init__(GK, force, displacement)
         # return displacement

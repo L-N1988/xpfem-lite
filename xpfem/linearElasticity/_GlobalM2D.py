@@ -7,13 +7,16 @@ from xpfem import shapefunction
 class GlobalM2D:
     def __init__(self, mnode):
         self.Dfun = shapefunction.Dfun(mnode)
+        self.shapefunc = shapefunction.Shapefunc(mnode, 2)
         self.mnode = mnode
+        self.ndim = 2
 
     def GM(self, region):
         elem = region.mesh.cells
         ndim = region.ndim
         node = region.mesh.points
         umat = region.umat
+        sumNode = region.mesh.sumNode
         
         assert(ndim == 2)
 
@@ -32,31 +35,23 @@ class GlobalM2D:
         # 按照单元进行循环
         for name in umat.nameList:
             for elemID in umat.set[name]:
-                M = self.elemM2D(x[elemID, :], y[elemID, :], umat.part[name].rho)
+                Me = self.elemM2D(x[elemID, :], y[elemID, :], umat.part[name].rho)
 
                 nodeID = elem[elemID, :]
-                ndfID = np.zeros(2 * self.mnode)
-                ndfID[0::2] = nodeID * 2
-                ndfID[1::2] = nodeID * 2 + 1
-                ddd = np.tile(ndfID, (2 * self.mnode, 1))
-                u = np.concatenate((u, ddd.flatten("F")))
-                v = np.concatenate((v, np.tile(ndfID, 2 * self.mnode)))
-                a = np.concatenate((a, M.flatten("F")))
+                ndfID = np.zeros(self.ndim * self.mnode)
+                ndfID[0::2] = nodeID * self.ndim
+                ndfID[1::2] = nodeID * self.ndim + 1
+                tmp = np.tile(ndfID, (self.ndim * self.mnode, 1))
+                # FIXME: not concate vector, assign values directly
+                u = np.concatenate((u, tmp.flatten("F")))
+                v = np.concatenate((v, np.tile(ndfID, self.ndim * self.mnode)))
+                a = np.concatenate((a, Me.flatten("F")))
         
-        gM = sci.sparse.coo_matrix((a, (u, v)), shape=(node * ndim, node * ndim)).tocsr()
-        return gM
+        M = sci.sparse.coo_matrix((a, (u, v)), shape=(sumNode * ndim, sumNode * ndim)).tocsr()
+        return M
 
     def elemM2D(self, x, y, rho):
-        Me = np.zeros((self.mnode * 2, self.mnode * 2))
-
-        # if self.mnode == 8:
-        #     nip = 3
-        #     ks = np.array([-0.774596669241483, 0, 0.774596669241483])
-        #     w = np.array([0.55555555555556, 0.888888888888888889, 0.55555555555556])
-        # else:
-        #     nip = 2
-        #     ks = np.array([-0.577350269189626, 0.577350269189626])
-        #     w = np.array([1, 1])
+        Me = np.zeros((self.mnode * self.ndim, self.mnode * self.ndim))
 
         nip = 3
         ks = np.array([-0.774596669241483, 0, 0.774596669241483])
@@ -69,15 +64,14 @@ class GlobalM2D:
         return Me
 
     def elemB2D(self, x, y, ks, yt):
-        B = np.zeros((3, 2 * self.mnode))
+        # REF: https://www.lusas.com/user_area/theory/evaluating_the_mass_matrix.html
+        # 2 rows, one for x forces, one for y forces
+        B = np.zeros((self.ndim, self.ndim * self.mnode))
+        N = self.shapefunc.fun(ks, yt)
         N_ks, N_yt = self.Dfun.dfun2D(ks, yt)
         NksNyt = np.concatenate((N_ks.T, N_yt.T))
         xy = np.concatenate((x.reshape(1, -1), y.reshape(1, -1)))
         J = np.dot(NksNyt, xy.T)
-        for n in range(1, self.mnode + 1):
-            N_cor = np.linalg.solve(J, NksNyt[:, n - 1])
-            B[0, 2 * n - 2] = N_cor[0]
-            B[1, 2 * n - 1] = N_cor[1]
-            B[2, 2 * n - 1] = N_cor[0]
-            B[2, 2 * n - 2] = N_cor[1]
+        B[0, ::2] = N[:]
+        B[1, 1::2] = N[:]
         return J, B
