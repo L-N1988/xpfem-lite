@@ -18,9 +18,9 @@ class FEM_Solve:
         xn = np.zeros((sumNode * ndim, 1))
         vn = xn
 
-        an = spsolve(M, F - C @ vn - K @ xn) # TODO: make sure return is a matrix
+        an = spsolve(M, F - C @ vn - K @ xn)  # TODO: make sure return is a matrix
         # FIXME: b is matrix, but spsolve doesn't return a matrix
-        an = an.reshape(-1, 1) # augment one shape dimension
+        an = an.reshape(-1, 1)  # augment one shape dimension
 
         # NewMark beta method coeffs
         a0 = 1 / (beta * dt**2)
@@ -40,7 +40,7 @@ class FEM_Solve:
                 F
                 + M @ (a0 * xn + a2 * vn + a3 * an)
                 + C @ (a1 * xn + a4 * vn + a5 * an)
-            ) # 等效力
+            )  # 等效力
 
             # next step results
             xnp = spsolve(K, f)
@@ -53,6 +53,6 @@ class FEM_Solve:
             an = anp
             vn = vnp
             xn = xnp
-            x[:, n] = xn.ravel() # convert xn to 1d array
+            x[:, n] = xn.ravel()  # convert xn to 1d array
 
         return x
