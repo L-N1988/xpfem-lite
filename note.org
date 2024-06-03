@@ -2,3 +2,13 @@
 * shape function
 + 二维八节点形函数：https://www.meil.pw.edu.pl/zwmik/content/download/50088/264514/file/FEM_1_9_8node_2D.pdf
 + 表面力转化为节点力: [[file:xpfem/boundary/_transpress.py][transpress.py]] 和 http://rickbradford.co.uk/NodalForcesEquivalenttoPressure.pdf
+
+* PyVista
+参考生成GIF动画
++ GIF animation: https://tutorial.pyvista.org/tutorial/03_figures/d_gif.html
+  + https://jsdokken.com/dolfinx-tutorial/chapter2/diffusion_code.html
++ mesh copy: https://stackoverflow.com/a/76167370/18736354
++ update new scalars: https://stackoverflow.com/a/69410720/18736354
++ GIF product: [[https://fenicsproject.discourse.group/t/why-is-it-slower-to-produce-a-pyvista-gif-in-py-than-in-ipynb/12690][Why is it slower to produce a pyvista GIF in .py than in .ipynb?]]
++ API Reference: https://docs.pyvista.org/version/stable/api/
++ [[https://towardsdatascience.com/3d-mesh-models-in-the-browser-using-python-dash-vtk-e15cbf36a132][3D mesh models in the browser using python & dash_vtk]]

@@ -7,3 +7,4 @@ xpfem/*/__pycache__
 .fem
 .pdbrc
 *.wlnb
+*.gif

@@ -12,15 +12,10 @@ press = press + w[i - 1] * w[j - 1] * np.outer(
   #+end_src
 
 
-* class 的说明
-- [ ] [[file:xpfem/material/_models_linear_elasticity.py][LinearElastic]] 增加repr函数说明类的参数
-
 * FEM_dynamic 的开发
 - [ ] 中心差分算法
-- [ ] Newmark-beta 算法
+- [x] Newmark-beta 算法
 - [ ] Wilson-theta 算法
-
-* 第二类边界条件的开发
 
 * 增加算例
 - [ ] 网格
@@ -30,3 +25,10 @@ press = press + w[i - 1] * w[j - 1] * np.outer(
 
 * 结果正确性验证
 结合Ansys仿真结果
+
+* TODO 后处理pyvista展示时变场结果
+
+* 第二类边界条件的开发?
+
+* class 的说明
+- [ ] [[file:xpfem/material/_models_linear_elasticity.py][LinearElastic]] 增加repr函数说明类的参数
