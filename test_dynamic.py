@@ -51,8 +51,8 @@ post.showDisplacement_steps(
     region,
     Fe_analysis.u,
     direction="sum",
-    show_deformed=True,
-    scale=5.0,
+    show_deformed=False,
+    scale=10.0,
     show_shade=False,
     opacity=0.1,
 )  # direction: x,y,z,sum,all

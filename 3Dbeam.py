@@ -1,4 +1,5 @@
 import numpy as np
+
 import xpfem as fem
 
 # read the mesh
@@ -18,7 +19,7 @@ trcounter = 0
 # 有限元区域
 region = fem.Region(mesh,umat,ndim,mnode,trcounter)
 # 压力边界条件
-Numman = fem.transPress(mnode, ndim)
+Numman = fem.transPress(mnode, ndim, dir)
 Numman.loadPress(filename=dir+'/'+'press.dat')
 Numman.transpress(mesh.points,mesh.cells)
 

@@ -28,7 +28,10 @@ pts = grid.points.copy()
 
 # Update Z and write a frame for each updated position
 nframe = 15
+iframe = 0
 for phase in np.linspace(0, 2 * np.pi, nframe + 1)[:nframe]:
+    iframe += 1
+    text_actor = plotter.add_text('Frame # ' + str(iframe), color="k")
     z = np.sin(r + phase)
     pts[:, -1] = z.ravel()
 
@@ -44,6 +47,7 @@ for phase in np.linspace(0, 2 * np.pi, nframe + 1)[:nframe]:
 
     # Write a frame. This triggers a render.
     plotter.write_frame()
+    plotter.remove_actor(text_actor)
 
 # Closes and finalizes movie
 plotter.close()

@@ -227,12 +227,12 @@ class Post:
         opacity=0.2,
     ):
         # 显示位移，二维和三维
-        sumElem = region.mesh.sumElem
         node = region.mesh.points
         elem = region.mesh.cells
+        sumElem = region.mesh.sumElem
+        sumNode = region.mesh.sumNode
         celltypes = np.empty(sumElem, dtype=np.uint8)
         sumStep = displacement_mat.shape[1]
-        sumNode = displacement_mat.shape[0] // self.ndim
 
         dargs = dict(
             cmap="coolwarm",
@@ -334,6 +334,7 @@ class Post:
         pl.open_gif("test_dynamic.gif")
 
         for step in range(sumStep):
+            text_actor = pl.add_text("Frame # " + str(step), position='lower_left', color="k")
             displacement = displacement_mat[:, step]
             displacement = np.reshape(displacement, (-1, self.ndim))
 
@@ -369,6 +370,7 @@ class Post:
 
             # Write a frame. This triggers a render.
             pl.write_frame()
+            pl.remove_actor(text_actor)
 
         # Closes and finalizes movie
         pl.close()

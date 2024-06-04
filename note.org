@@ -11,4 +11,4 @@
 + update new scalars: https://stackoverflow.com/a/69410720/18736354
 + GIF product: [[https://fenicsproject.discourse.group/t/why-is-it-slower-to-produce-a-pyvista-gif-in-py-than-in-ipynb/12690][Why is it slower to produce a pyvista GIF in .py than in .ipynb?]]
 + API Reference: https://docs.pyvista.org/version/stable/api/
-+ [[https://towardsdatascience.com/3d-mesh-models-in-the-browser-using-python-dash-vtk-e15cbf36a132][3D mesh models in the browser using python & dash_vtk]]
++ [[https://towardsdatascience.com/3d-mesh-models-in-the-browser-using-python-dash-vtk-e15cbf36a132][3D mesh models in the browser using python & dash_vt]]
