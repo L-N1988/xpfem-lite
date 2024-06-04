@@ -166,7 +166,7 @@ class transPress:
         nodeForce = -nodeForce.reshape(-1)
 
         # Load pre-defined node force from file
-        if os.path.isfile(self.dir + "/" + "nodeForce.DAT"):
+        if self.dir is not None and os.path.isfile(self.dir + "/" + "nodeForce.DAT"):
             nF = np.loadtxt(self.dir + "/" + "nodeForce.DAT")
             nF = nF[1:, :] # delete first zeros row
             # each row = [nodeID, DOF(1 for x, 2 for y, 3 for z), force]
