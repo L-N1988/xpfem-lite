@@ -74,7 +74,10 @@ class GlobalK2D:
         NksNyt = np.concatenate((N_ks.T, N_yt.T))
         xy = np.concatenate((x.reshape(1, -1), y.reshape(1, -1)))
         J = np.dot(NksNyt, xy.T)
+        # TODO: simplify for loop
         for n in range(1, self.mnode+1):
+            # FIXME: why need solve this linear equation?
+            # 单元对应的形函数导数需要预先变换到全局座标系吗?
             N_cor = np.linalg.solve(J, NksNyt[:, n-1])
             B[0, 2 * n - 2] = N_cor[0]
             B[1, 2 * n - 1] = N_cor[1]
