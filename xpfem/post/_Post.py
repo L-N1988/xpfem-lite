@@ -95,7 +95,7 @@ class Post:
             celltypes[:] = vtk.VTK_HEXAHEDRON  # 8节点三维单元
 
         if show_deformed:
-            # FIXME: 位移乘以非一的scale后不是真实的位移，为什么能够用以计算继续变形后的位置
+            # for visual effect, the bigger scale, the more obvious displacement
             node_deformed = node + np.reshape(displacement, (-1, self.ndim)) * scale
             if self.ndim == 2:
                 # set 2D nodes' all z direction to 0, use hstack() can get same result
@@ -334,7 +334,9 @@ class Post:
         pl.open_gif("test_dynamic.gif")
 
         for step in range(sumStep):
-            text_actor = pl.add_text("Frame # " + str(step), position='lower_left', color="k")
+            text_actor = pl.add_text(
+                "Frame # " + str(step), position="lower_left", color="k"
+            )
             displacement = displacement_mat[:, step]
             displacement = np.reshape(displacement, (-1, self.ndim))
 
@@ -350,7 +352,6 @@ class Post:
             uz = displacement[:, 2]
 
             # FIXME: 更改mesh变量的名称, mesh subclass is ambiguous with mesh variable
-            # FIXME: 位移乘以非一的scale后不是真实的位移，为什么能够用以计算变形后的节点坐标?
             # Update coordinates
             pl.mesh.points += displacement * scale
 

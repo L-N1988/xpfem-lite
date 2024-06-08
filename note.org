@@ -12,3 +12,37 @@
 + GIF product: [[https://fenicsproject.discourse.group/t/why-is-it-slower-to-produce-a-pyvista-gif-in-py-than-in-ipynb/12690][Why is it slower to produce a pyvista GIF in .py than in .ipynb?]]
 + API Reference: https://docs.pyvista.org/version/stable/api/
 + [[https://towardsdatascience.com/3d-mesh-models-in-the-browser-using-python-dash-vtk-e15cbf36a132][3D mesh models in the browser using python & dash_vt]]
+
+* GMSH
+** element in msh file
++ [[https://gmsh.info/dev/doc/texinfo/gmsh.pdf#page=369][gmsh manual Example]]
++ [[https://gmsh.info/dev/doc/texinfo/gmsh.pdf#page=367][element type]]
+  + Node ordering: https://gmsh.info/dev/doc/texinfo/gmsh.pdf#Node%20ordering
+
+element format
+#+begin_quote
+elm-number elm-type number-of-tags <tag> ... node-number-list
+#+end_quote
+
+Element ID: Unique identifier for the element.
+
+Element Type: Specifies the type of the element (e.g., line, triangle, tetrahedron). Gmsh uses numerical codes for different types of elements:
+
+1 for 2-node line.
+2 for 3-node triangle.
+3 for 4-node quadrangle.
+4 for 4-node tetrahedron.
+5 for 8-node hexahedron.
+6 for 6-node prism.
+7 for 5-node pyramid.
+15 for 1-node point.
+
+Number of Tags: This specifies how many tags follow. Tags are used for various metadata like physical entities, geometrical entities, etc.
+
+Tags: The specific tags (number of tags is given by the previous number).
+Node List: The list of nodes that define the element.
+
+* fem for NS-equation
+** two difficulties
++ mixed problem
++ non-linear: advective term
