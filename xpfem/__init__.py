@@ -1,37 +1,15 @@
-from . import (
-    mesh,
-    shapefunction,
-    linearElasticity,
-    boundary,
-    element,
-    math
-)
-
-from .region import (
-    Region
-)
-
-from.post import (
-    Post
-)
-
-from .fem_solver import (
-    FEM_Solver_linearElasticity
-)
-
-
+from . import boundary, element, linearElasticity, math, mesh, shapefunction
+from .boundary import Direct, fixBoundary, inlet, transPress
+from .fem_solver import FEM_Solver_hydroDynamic, FEM_Solver_linearElasticity
 from .material import (
+    CreatMat,
+    HydroDynamic,
     LinearElastic,
     LinearElasticPlaneStrain,
     LinearElasticPlaneStress,
-    CreatMat
 )
-
-from .boundary import (
-    transPress,
-    Direct,
-    fixBoundary
-)
+from .post import Post
+from .region import Region
 
 __all__ = [
     "__version__",
@@ -40,15 +18,18 @@ __all__ = [
     "shapefunction",
     "linearElasticity",
     "Region",
+    "FEM_Solver_hydroDynamic",
     "FEM_Solver_linearElasticity",
     "LinearElastic",
+    "HydroDynamic",
     "LinearElasticPlaneStrain",
     "LinearElasticPlaneStress",
     "CreatMat",
     "transPress",
     "Direct",
+    "inlet",
     "Post",
     "element",
     "math",
-    "fixBoundary"
+    "fixBoundary",
 ]

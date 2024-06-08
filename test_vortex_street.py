@@ -5,8 +5,7 @@ import vtkmodules.all as vtk
 import xpfem as fem
 
 
-# TODO: mini preview mesh grid
-def preview(mesh, cell_type, name):
+def preview2D(mesh, cell_type, name):
     sumElem = mesh.sumElem
     node = mesh.points
     elem = mesh.cells
@@ -31,11 +30,26 @@ def preview(mesh, cell_type, name):
     pl.background_color = "white"
     pl.add_camera_orientation_widget()
     pl.add_text(
-        "sumNode = " + str(mesh.sumNode) + "\n sumElem = " + str(mesh.sumElem),
+        name
+        + "\n"
+        + "sumNode = "
+        + str(mesh.sumNode)
+        + "\n"
+        + "sumElem = "
+        + str(mesh.sumElem),
         color="k",
     )
     pl.view_xy()
     pl.show()
+
+
+def zero_inlet(x, y):
+    return 0.0
+
+
+# 二次函数分布流速
+def quadratic_inlet(x, y):
+    return 6 * y * (0.41 - y) / 0.41**2
 
 
 # Read the mesh
@@ -50,5 +64,20 @@ meshP, boundaryP = fem.mesh.readgmsh(
     dir + "/" + "NLIST_P.DAT", dir + "/" + "ELIST_P.DAT", element_type=2, dim=2
 )
 
-preview(meshU, vtk.VTK_QUADRATIC_TRIANGLE, "U mesh grid")
-# preview(meshP, vtk.VTK_TRIANGLE, "P mesh grid")
+# # preview mesh grid
+# preview2D(meshU, vtk.VTK_QUADRATIC_TRIANGLE, "U mesh grid")
+# preview2D(meshP, vtk.VTK_TRIANGLE, "P mesh grid")
+
+material = fem.HydroDynamic(rho=1, nu=1 / 1000)
+# 流场边界条件
+edges_U = set(boundaryU[:, 0])
+u_inlet = [zero_inlet, zero_inlet, zero_inlet, quadratic_inlet]
+v_inlet = [zero_inlet, zero_inlet, zero_inlet, zero_inlet]
+BC_U = fem.inlet(edges_U, u_inlet, v_inlet)
+
+# 压力场边界条件
+edges_P = set(boundaryP[:, 0])
+
+# 创建FEM求解
+Fe_analysis = fem.FEM_Solver_hydroDynamic()
+Fe_analysis.FEM_NS()
