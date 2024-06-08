@@ -24,6 +24,7 @@ def lame_converter(E, nu):
 
     return lmbda, mu
 
+
 class LinearElastic:
     def __init__(self, E=None, nu=None, rho=None):
         self.E = E
@@ -31,7 +32,7 @@ class LinearElastic:
         self.rho = rho
         self.elasticity = self.hessian
 
-    def hessian(self, E=None,nu = None):
+    def hessian(self, E=None, nu=None):
         """Evaluate the 3D elasticity tensor from the deformation gradient.
 
         E : float, optional
@@ -51,18 +52,21 @@ class LinearElastic:
 
         if nu is None:
             nu = self.nu
-        d0 = (E*(1-nu))/((1+nu)*(1-2*nu))
-        d1 = nu/(1-nu)
-        d2=(1-2*nu)/(2*(1-nu))
+        d0 = (E * (1 - nu)) / ((1 + nu) * (1 - 2 * nu))
+        d1 = nu / (1 - nu)
+        d2 = (1 - 2 * nu) / (2 * (1 - nu))
 
-        elast = np.array([[1,d1,d1,0,0,0],
-                          [d1,1,d1,0,0,0],
-                          [d1,d1,1,0,0,0],
-                          [0,0,0,d2,0,0],
-                          [0,0,0,0,d2,0],
-                          [0,0,0,0,0,d2]])
-        return d0*elast
-    
+        elast = np.array(
+            [
+                [1, d1, d1, 0, 0, 0],
+                [d1, 1, d1, 0, 0, 0],
+                [d1, d1, 1, 0, 0, 0],
+                [0, 0, 0, d2, 0, 0],
+                [0, 0, 0, 0, d2, 0],
+                [0, 0, 0, 0, 0, d2],
+            ]
+        )
+        return d0 * elast
 
 
 class LinearElasticPlaneStrain:
@@ -78,13 +82,14 @@ class LinearElasticPlaneStrain:
         Density
 
     """
+
     def __init__(self, E, nu, rho=None):
         self.E = E
         self.nu = nu
         self.rho = rho
         self.elasticity = self.hessian
 
-    def hessian(self, E=None,nu = None):
+    def hessian(self, E=None, nu=None):
         """Evaluate the 2D plane strain elasticity tensor from the deformation gradient.
 
         E : float, optional
@@ -97,25 +102,24 @@ class LinearElasticPlaneStrain:
         ndarray
             In-plane components of elasticity tensor (3x3)
 
-        """    
+        """
         if E is None:
             E = self.E
 
         if nu is None:
             nu = self.nu
 
-        # for plane strain 
-        e0 = E/(1-nu**2)
-        nu0 = nu/(1-nu)
+        # for plane strain
+        e0 = E / (1 - nu**2)
+        nu0 = nu / (1 - nu)
 
-        d0 = e0/(1-nu0**2)
+        d0 = e0 / (1 - nu0**2)
         d1 = nu0
-        d2=(1-nu0)/2
+        d2 = (1 - nu0) / 2
 
-        elast = np.array([[1,d1,0],
-                          [d1,1,0],
-                          [0,0,d2]])
-        return d0*elast
+        elast = np.array([[1, d1, 0], [d1, 1, 0], [0, 0, d2]])
+        return d0 * elast
+
 
 class LinearElasticPlaneStress:
     """Plane-stress isotropic linear-elastic material formulation.
@@ -135,10 +139,10 @@ class LinearElasticPlaneStress:
         self.E = E
         self.nu = nu
         self.rho = rho
-        self.name=name
+        self.name = name
         self.elasticity = self.hessian
 
-    def hessian(self, E=None,nu = None):
+    def hessian(self, E=None, nu=None):
         """Evaluate the 2D plane strain elasticity tensor from the deformation gradient.
 
         E : float, optional
@@ -151,22 +155,20 @@ class LinearElasticPlaneStress:
         ndarray
             In-plane components of elasticity tensor (3x3)
 
-        """    
+        """
         if E is None:
             E = self.E
 
         if nu is None:
             nu = self.nu
 
-        # for plane stress 
+        # for plane stress
         e0 = E
         nu0 = nu
 
-        d0 = e0/(1-nu0**2)
+        d0 = e0 / (1 - nu0**2)
         d1 = nu0
-        d2=(1-nu0)/2
+        d2 = (1 - nu0) / 2
 
-        elast = np.array([[1,d1,0],
-                          [d1,1,0],
-                          [0,0,d2]])
-        return d0*elast
+        elast = np.array([[1, d1, 0], [d1, 1, 0], [0, 0, d2]])
+        return d0 * elast
