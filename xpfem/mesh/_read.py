@@ -38,7 +38,9 @@ def readgmsh(nodeFileName, elemFileName, element_type, dim=None, delimiter=None)
 
     # Pad shorter rows with zeros to convert to ndarray
     max_length = max(len(row) for row in elem)
-    elem = np.array([row + [0] * (max_length - len(row)) for row in elem])
+    elem = np.array(
+        [row + [0] * (max_length - len(row)) for row in elem], dtype="int64"
+    )
 
     node = node[:, 1:]
 
