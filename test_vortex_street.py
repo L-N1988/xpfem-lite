@@ -29,6 +29,7 @@ def preview2D(mesh, cell_type, name):
     pl.add_mesh(grid, **dargs, show_edges=True)
     pl.background_color = "white"
     pl.add_camera_orientation_widget()
+    # TODO: text use mesh class string: str = print(grid)
     pl.add_text(
         name
         + "\n"
@@ -43,13 +44,13 @@ def preview2D(mesh, cell_type, name):
     pl.show()
 
 
-def zero_inlet(x, y):
-    return 0.0
+def zero_inlet(x):
+    return 0.0 * x[:, 0]
 
 
 # 二次函数分布流速
-def quadratic_inlet(x, y):
-    return 6 * y * (0.41 - y) / 0.41**2
+def quadratic_inlet(x):
+    return 6 * x[:, 1] * (0.41 - x[:, 1]) / 0.41**2
 
 
 # Read the mesh
@@ -70,14 +71,27 @@ meshP, boundaryP = fem.mesh.readgmsh(
 
 material = fem.HydroDynamic(rho=1, nu=1 / 1000)
 # 流场边界条件
-edges_U = set(boundaryU[:, 0])
+# 5: cylinder edge
+# 8: top channel wall boundary (in sky view)
+# 11: bottom channel wall boundary
+# 9: left inlet flow boundary
+edges_U = np.array([5, 8, 11, 9])  # flow field edges' ID
 u_inlet = [zero_inlet, zero_inlet, zero_inlet, quadratic_inlet]
 v_inlet = [zero_inlet, zero_inlet, zero_inlet, zero_inlet]
-BC_U = fem.inlet(edges_U, u_inlet, v_inlet)
+BC_U = fem.inlet(edges=edges_U, u0=u_inlet, v0=v_inlet)
+BC_U.transVelocity(
+    meshU=meshU, boundaryU=boundaryU
+)  # inlet velocity for boundary nodes
 
 # 压力场边界条件
-edges_P = set(boundaryP[:, 0])
+edges_P = [10]  # zero pressure at outlet
+p_init = [zero_inlet]
+BC_P = fem.hydroPressure(edges=edges_P, p0=p_init)
+BC_P.transHydroPressure(meshP=meshP, boundaryP=boundaryP)  # initial pressure at outlet
 
 # 创建FEM求解
+sumTime, dt = 1, 0.1
 Fe_analysis = fem.FEM_Solver_hydroDynamic()
-Fe_analysis.FEM_NS()
+Fe_analysis.FEM_NS(
+    meshU, boundaryU, meshP, boundaryP, material, BC_U, BC_P, sumTime, dt
+)
