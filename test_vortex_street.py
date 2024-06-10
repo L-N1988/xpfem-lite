@@ -90,7 +90,7 @@ BC_P = fem.hydroPressure(edges=edges_P, p0=p_init)
 BC_P.transHydroPressure(meshP=meshP, boundaryP=boundaryP)  # initial pressure at outlet
 
 # 创建FEM求解
-sumTime, dt = 1, 0.1
+sumTime, dt = 8, 0.01
 Fe_analysis = fem.FEM_Solver_hydroDynamic()
 Fe_analysis.FEM_NS(
     meshU, boundaryU, meshP, boundaryP, material, BC_U, BC_P, sumTime, dt
