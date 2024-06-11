@@ -28,13 +28,14 @@ class GlobalK2D:
             y[:, m] = nodes[elems[:, m], 1]
 
         for elemID in range(sumElem):
+            # K is symmetric matrix
             K = self.elemK_dndn2D(x[elemID, :], y[elemID, :], mnodeU)
 
             nodeID = elems[elemID, :]
-            ndfID = np.zeros(2 * mnodeU)
+            ndfID = np.zeros(self.ndim * mnodeU)
             ndfID[0 :: self.ndim] = nodeID * self.ndim
             ndfID[1 :: self.ndim] = nodeID * self.ndim + 1
-            ddd = np.tile(ndfID, (2 * mnodeU, 1))  # meadningless tmp variable
+            ddd = np.tile(ndfID, (self.ndim * mnodeU, 1))  # meadningless tmp variable
             # FIXME: why use concate instead of assigning values
             # the first nnz entries are all zeros??? for what
             # u, v, a的前nnz项均为0，后续以u, v为下标创建稀疏矩阵仅是将前nnz个0项求和后累加到[0, 0]的位置
@@ -43,8 +44,9 @@ class GlobalK2D:
             #  'F' means to flatten in column-major (Fortran- style) order.
             u = np.concatenate((u, ddd.flatten("F")))
             v = np.concatenate((v, np.tile(ndfID, self.ndim * mnodeU)))
-            a = np.concatenate((a, K.flatten("F")))
+            a = np.concatenate((a, K.flatten("C")))  # FIXME: check result 'F' vs 'C'
 
+        assert u.shape[0] == v.shape[0] and u.shape[0] == a.shape[0]
         return u, v, a
 
     def elemK_dndn2D(self, x, y, mnodeU):
@@ -81,45 +83,63 @@ class GlobalK2D:
 
     # matrix for pressure gradient term and continuous equation
     def GK_ndn(self, mesh1, mesh2):
+        # TIPs: consider pressure gradient term matrix first
+        elemsU = mesh1.cells
         mnodeU = mesh1.cells.shape[1]
-        elems = mesh2.cells
-        nodes = mesh2.points
-        sumElem = elems.shape[0]
-        mnodeP = elems.shape[1]
 
-        nnz = sumElem * (mnodeP * self.ndim) * (mnodeP * self.ndim)
+        elemsP = mesh2.cells
+        nodesP = mesh2.points
+        mnodeP = elemsP.shape[1]
+        # velocity mesh has same number of elements as pressure mesh
+        assert elemsU.shape[0] == elemsP.shape[0]
+        sumElem = elemsP.shape[0]
 
+        # number of nonzero items
+        nnz = sumElem * (mnodeU * self.ndim) * (mnodeP * self.ndim)
         u = np.zeros(nnz, dtype="int64")
         v = np.zeros(nnz, dtype="int64")
         a = np.zeros(nnz)
         x = np.zeros((sumElem, mnodeP))
         y = np.zeros((sumElem, mnodeP))
         for m in range(mnodeP):
-            x[:, m] = nodes[elems[:, m], 0]
-            y[:, m] = nodes[elems[:, m], 1]
+            x[:, m] = nodesP[elemsP[:, m], 0]
+            y[:, m] = nodesP[elemsP[:, m], 1]
 
         for elemID in range(sumElem):
             K = self.elemK_ndn2D(x[elemID, :], y[elemID, :], mnodeU, mnodeP)
 
-            nodeID = elems[elemID, :]
-            ndfID = np.zeros(self.ndim * mnodeP)
-            ndfID[0 :: self.ndim] = nodeID * self.ndim
-            ndfID[1 :: self.ndim] = nodeID * self.ndim + 1
-            ddd = np.tile(ndfID, (self.ndim * mnodeP, 1))  # meadningless tmp variable
+            # FIXME: 压力梯度项的行坐标需要与速度项的行坐标对应，因此压力场的网格必须与流速场的网格单元重合
+            # 流场单元的前3个单元为角点,压力场单元为三角单元
+            # ndfID for P and uv respectively
+            nodeID_P = elemsP[elemID, :]
+            nodeID_U = elemsU[elemID, :]
+            ndfID_P = np.zeros(self.ndim * mnodeP)
+            ndfID_U = np.zeros(self.ndim * mnodeU)
+
+            ndfID_P[0 :: self.ndim] = nodeID_P * self.ndim
+            ndfID_P[1 :: self.ndim] = nodeID_P * self.ndim + 1
+
+            ndfID_U[0 :: self.ndim] = nodeID_U * self.ndim
+            ndfID_U[1 :: self.ndim] = nodeID_U * self.ndim + 1
+
+            foo = np.tile(ndfID_U, (self.ndim * mnodeP, 1))  # meadningless tmp variable
+            bar = np.tile(ndfID_P, self.ndim * mnodeU)  # meadningless tmp variable
             # FIXME: why use concate instead of assigning values
             # the first nnz entries are all zeros??? for what
             # u, v, a的前nnz项均为0，后续以u, v为下标创建稀疏矩阵仅是将前nnz个0项求和后累加到[0, 0]的位置
             # 因此完全无必要预先申请nnz大小的向量
             # TODO: reduce u, v, a length
-            #  'F' means to flatten in column-major (Fortran- style) order.
-            u = np.concatenate((u, ddd.flatten("F")))
-            v = np.concatenate((v, np.tile(ndfID, self.ndim * mnodeP)))
-            a = np.concatenate((a, K.flatten("F")))
+            # 'F' means to flatten in column-major (Fortran-style) order.
+            u = np.concatenate((u, foo.flatten("F")))
+            v = np.concatenate((v, bar))
+            # 'C' means to flatten in row-major (C-style) order.
+            a = np.concatenate((a, K.flatten("C")))
 
+        assert u.shape[0] == v.shape[0] and u.shape[0] == a.shape[0]
         return u, v, a
 
     def elemK_ndn2D(self, x, y, mnodeU, mnodeP):
-        Ke = np.zeros((mnodeP * self.ndim, mnodeP * self.ndim))
+        Ke = np.zeros((mnodeU * self.ndim, mnodeP * self.ndim))
         nip = 4
         w = np.array([-27 / 96, 25 / 96, 25 / 96, 25 / 96])
         xi_coeff = np.array([1 / 3, 0.2, 0.2, 0.6])
@@ -143,7 +163,7 @@ class GlobalK2D:
         N_ks, N_yt = DfunP.dfun2D(xi, eta)
         NksNyt = np.concatenate((N_ks.T, N_yt.T))  # shape: ndim x mnodeP
         xy = np.concatenate((x.reshape(1, -1), y.reshape(1, -1)))
-        J = np.dot(NksNyt, xy.T)
+        J = np.dot(NksNyt, xy.T)  # actually this is transpose of Jacobian matrix
         # perfect, beautiful math expression !!!
         A[0, ::2] = N[:]
         A[1, 1::2] = N[:]

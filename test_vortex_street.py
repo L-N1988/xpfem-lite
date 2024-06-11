@@ -64,6 +64,8 @@ meshU, boundaryU = fem.mesh.readgmsh(
 meshP, boundaryP = fem.mesh.readgmsh(
     dir + "/" + "NLIST_P.DAT", dir + "/" + "ELIST_P.DAT", element_type=2, dim=2
 )
+assert meshP.cells.shape[0] == meshU.cells.shape[0]
+assert boundaryP.shape[0] == boundaryU.shape[0]
 
 # # preview mesh grid
 # preview2D(meshU, vtk.VTK_QUADRATIC_TRIANGLE, "U mesh grid")
@@ -92,6 +94,9 @@ BC_P.transHydroPressure(meshP=meshP, boundaryP=boundaryP)  # initial pressure at
 # 创建FEM求解
 sumTime, dt = 8, 0.01
 Fe_analysis = fem.FEM_Solver_hydroDynamic()
-Fe_analysis.FEM_NS(
+solution = Fe_analysis.FEM_NS(
     meshU, boundaryU, meshP, boundaryP, material, BC_U, BC_P, sumTime, dt
 )
+
+# 后处理
+np.savetxt("vortex_street.txt", solution)

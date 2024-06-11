@@ -38,10 +38,10 @@ class GlobalM2D:
             # u, v, a的前nnz项均为0，后续以u, v为下标创建稀疏矩阵仅是将前nnz个0项求和后累加到[0, 0]的位置
             # 因此完全无必要预先申请nnz大小的向量
             # TODO: reduce u, v, a length
-            #  'F' means to flatten in column-major (Fortran- style) order.
+            #  'F' means to flatten in column-major (Fortran-style) order.
             u = np.concatenate((u, ddd.flatten("F")))
             v = np.concatenate((v, np.tile(ndfID, self.ndim * mnodeU)))
-            a = np.concatenate((a, K.flatten("F")))
+            a = np.concatenate((a, K.flatten("C")))  # row-major order
 
         return u, v, a
 

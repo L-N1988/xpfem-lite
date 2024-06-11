@@ -1,4 +1,5 @@
 import numpy as np
+import scipy as sci
 
 from xpfem import hydroDynamic
 
@@ -27,11 +28,14 @@ class FEM_Solver_hydroDynamic(FEM_Solve):
             BC_U.vmat0.shape[0],
             BC_P.pmat0.shape[0],
         )
-        len_sol = len_sol_u + len_sol_v + len_sol_p
+        len_sol = len_sol_u + len_sol_v + len_sol_p + len_sol_p
 
         sol_old = np.concatenate((BC_U.umat0, BC_U.vmat0), axis=1)
         sol_old = sol_old.reshape(1, -1).T
-        sol_old = np.concatenate((sol_old, BC_P.pmat0), axis=0)
+        # duplicate pressure in x, y term to match grad pressure in u and v equation
+        tmp_p = np.concatenate((BC_P.pmat0, BC_P.pmat0), axis=1)
+        tmp_p = tmp_p.reshape(1, -1).T
+        sol_old = np.concatenate((sol_old, tmp_p), axis=0)
         assert sol_old.shape[0] == len_sol
         sol_new = sol_old
 
@@ -43,41 +47,79 @@ class FEM_Solver_hydroDynamic(FEM_Solve):
             GM = hydroDynamic.GlobalM2D()
             GC = hydroDynamic.GlobalConv2D()
             GJ = hydroDynamic.GlobalJ2D()
+        elif ndim == 3:
+            # not implement yet
+            pass
         else:
             pass
 
         # process non-convective term: diffusion term, pressure gradient term and continuous equation
         # TODO: remember to multiply viscosity nu
         # comment following lines to accelerate debuging
-        # GK_diffusion_u, GK_diffusion_v, GK_diffusion_a = GK.GK_dndn(mesh=meshU)
+        GK_diffusion_u, GK_diffusion_v, GK_diffusion_a = GK.GK_dndn(mesh=meshU)
+        GK_diffusion = sci.sparse.coo_matrix(
+            (material.nu * GK_diffusion_a, (GK_diffusion_u, GK_diffusion_v)),
+            shape=(len_sol, len_sol),
+        )
+
         # TODO: remember to multiply density 1/rho
-        # GK_pressure_grad_u, GK_pressure_grad_v, GK_pressure_grad_a = GK.GK_ndn(
-        #     mesh1=meshU, mesh2=meshP
-        # )
+        GK_pressure_grad_u, GK_pressure_grad_v, GK_pressure_grad_a = GK.GK_ndn(
+            mesh1=meshU, mesh2=meshP
+        )
+        GK_pressure_grad = sci.sparse.coo_matrix(
+            (
+                1 / material.rho * GK_pressure_grad_a,
+                (GK_pressure_grad_u, len_sol_u + len_sol_v + GK_pressure_grad_v),
+            ),
+            shape=(len_sol, len_sol),
+        )
         # continuity equation (bottom left corner block)
-        # GK_cont_u, GK_cont_v, GK_cont_a = GK.GK_ndn(mesh1=meshP, mesh2=meshU)
+        GK_cont_u, GK_cont_v, GK_cont_a = GK.GK_ndn(mesh1=meshP, mesh2=meshU)
+        GK_cont = sci.sparse.coo_matrix(
+            (GK_cont_a, (len_sol_u + len_sol_v + GK_cont_u, GK_cont_v)),
+            shape=(len_sol, len_sol),
+        )
 
         # process time derivative term
-        # GM_time_u, GM_time_v, GM_time_a = GM.GM_nn(mesh=meshU)
+        GM_time_u, GM_time_v, GM_time_a = GM.GM_nn(mesh=meshU)
+        GM_time = sci.sparse.coo_matrix(
+            (GM_time_a, (GM_time_u, GM_time_v)), shape=(len_sol, len_sol)
+        )
 
-        # newton method solve convective term
         maxIteration = 300
         tol = 1e-12  # iteration error tolerance
         for t in range(1, sumStep + 1):
+            # use newton method to solve nnon-linear convective term
             for n in range(maxIteration):
                 u_old = sol_old[: (len_sol_u + len_sol_v)][::2]
                 v_old = sol_old[: (len_sol_u + len_sol_v)][1::2]
-                # GC_conv_u, GC_conv_v, GC_conv_a = GC.GConv(mesh=meshU, U=u_old, V=v_old)
+                GC_conv_u, GC_conv_v, GC_conv_a = GC.GConv(mesh=meshU, U=u_old, V=v_old)
+                GC_convec = sci.sparse.coo_matrix(
+                    (GC_conv_a, (GC_conv_u, GC_conv_v)), shape=(len_sol, len_sol)
+                ).tocsr()
+                # assemble non-convective and convective term matrix
+                K_tot = GK_diffusion + GK_cont + GK_pressure_grad + GC_convec
+
+                # Jacobian matrix for newton method
                 GJacob_u, GJacob_v, GJacob_a = GJ.GJacob(mesh=meshU, U=u_old, V=v_old)
-                # TODO: assemble matrix GK_diffusion + GK_continuoty + GK_conv
+                Gjacob = sci.sparse.coo_matrix(
+                    (GJacob_a, (GJacob_u, GJacob_v)), shape=(len_sol, len_sol)
+                ).tocsr()
+                Gjacob += K_tot
+
+                delta = sci.sparse.linalg.spsolve(
+                    A=dt * Gjacob + GM_time,
+                    b=(dt * K_tot + GM_time) @ sol_old - (GM_time @ sol_mat[:, t - 1]),
+                )
 
                 # FIXME: keep boundary node values static
-                delta = 0
                 sol_new = sol_old - delta
                 sol_old = sol_new
-                residual = np.max(abs(delta))
-                print(f"t = {t * dt}, step = {n}, residual = {residual}.")
+                residual = np.max(abs(delta.ravel()))
+                print(f"t = {t * dt}s, step = {n}, residual = {residual}.")
                 if residual < tol:
                     break
-            pass
-        pass
+            # store field values
+            sol_mat[:, t] = sol_new
+
+        return sol_mat

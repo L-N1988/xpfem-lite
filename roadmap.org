@@ -10,6 +10,9 @@ press = press + w[i - 1] * w[j - 1] * np.outer(
     np.dot(normal[face[n - 1], :], adjoint_J.T)
 )
   #+end_src
+* Flaws
+- Jacobian matrix: 实际使用的是Jacobian的转置矩阵
+  - https://math.stackexchange.com/a/457455/1063060
 
 
 * FEM_dynamic 的开发

@@ -46,3 +46,6 @@ Node List: The list of nodes that define the element.
 ** two difficulties
 + mixed problem
 + non-linear: advective term
+
+* scipy sparse matrix
++ [[https://stackoverflow.com/a/57752904/18736354][Print location and value of all non-zero entries of a SciPy CSR matrix]]

@@ -47,7 +47,7 @@ class GlobalConv2D:
             #  'F' means to flatten in column-major (Fortran- style) order.
             u = np.concatenate((u, ddd.flatten("F")))
             v = np.concatenate((v, np.tile(ndfID, self.ndim * mnodeU)))
-            a = np.concatenate((a, K.flatten("F")))
+            a = np.concatenate((a, K.flatten("C")))
 
         return u, v, a
 

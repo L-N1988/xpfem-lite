@@ -59,7 +59,7 @@ def readgmsh(nodeFileName, elemFileName, element_type, dim=None, delimiter=None)
         # 0----2----1
         boundary = elem[elem[:, 1] == 8, 4 : 4 + 4]
         # the first column is tag for boundary edge group
-        boundary = boundary[:, [0, 1, 3, 2]]  # change node ID order
+        # boundary = boundary[:, [0, 1, 3, 2]]  # change node ID order FIXME: no need
         boundary[:, 1:] -= 1
         cell_type = "VTK_QUADRATIC_TRIANGLE"
         # # Organize boundary edges group by group

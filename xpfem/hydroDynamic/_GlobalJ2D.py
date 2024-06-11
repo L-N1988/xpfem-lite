@@ -29,10 +29,12 @@ class GlobalJ2D:
         for elemID in range(sumElem):
             u_elem = U[elems[elemID, :]]
             v_elem = V[elems[elemID, :]]
-            uv_elem = np.concatenate((u_elem, v_elem), axis=1)
-            uv_elem = uv_elem.reshape(1, -1).T
-            assert uv_elem.shape[0] == mnodeU * self.ndim
-            K = self.elemJ_2D(x[elemID, :], y[elemID, :], mnodeU, uv_elem)
+            uu_elem = np.concatenate((u_elem, u_elem), axis=1)
+            vv_elem = np.concatenate((v_elem, v_elem), axis=1)
+            uu_elem = uu_elem.reshape(1, -1).T
+            vv_elem = vv_elem.reshape(1, -1).T
+            assert uu_elem.shape[0] == mnodeU * self.ndim
+            K = self.elemJ_2D(x[elemID, :], y[elemID, :], mnodeU, uu_elem, vv_elem)
 
             nodeID = elems[elemID, :]
             ndfID = np.zeros(2 * mnodeU)
@@ -47,11 +49,11 @@ class GlobalJ2D:
             #  'F' means to flatten in column-major (Fortran- style) order.
             u = np.concatenate((u, ddd.flatten("F")))
             v = np.concatenate((v, np.tile(ndfID, self.ndim * mnodeU)))
-            a = np.concatenate((a, K.flatten("F")))
+            a = np.concatenate((a, K.flatten("C")))
 
         return u, v, a
 
-    def elemJ_2D(self, x, y, mnodeU, uv_elem):
+    def elemJ_2D(self, x, y, mnodeU, uu_elem, vv_elem):
         Ke = np.zeros((mnodeU * self.ndim, mnodeU * self.ndim))
         nip = 4
         w = np.array([-27 / 96, 25 / 96, 25 / 96, 25 / 96])
@@ -66,8 +68,22 @@ class GlobalJ2D:
             eta = eta_coeff[i]
             J, A, B = self.elemB_2D(x, y, xi, eta, mnodeU)
 
-            grad_inner = B @ uv_elem  # reconstruct velocity gradient in element
-            Ke += w[i] * A.T @ np.diag(grad_inner.ravel()) @ A * np.linalg.det(J)
+            grad_u = (
+                B @ uu_elem
+            )  # reconstruct velocity gradient in element [[du/dx], [du/dy]]
+            grad_v = (
+                B @ vv_elem
+            )  # reconstruct velocity gradient in element [[dv/dx], [dv/dy]]
+            Ke += (
+                w[i]
+                * A.T
+                @ np.concatenate(
+                    (grad_u.T, grad_v.T),
+                    axis=0,  # concate in row direction
+                )  # [[du/dx, du/dy], [dv/dx, dv/dy]]
+                @ A
+                * np.linalg.det(J)
+            )
 
         return Ke
 
