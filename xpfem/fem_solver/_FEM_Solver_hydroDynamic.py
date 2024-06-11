@@ -17,7 +17,18 @@ class FEM_Solver_hydroDynamic(FEM_Solve):
         pass
 
     def FEM_NS(
-        self, meshU, boundaryU, meshP, boundaryP, material, BC_U, BC_P, sumTime, dt
+        self,
+        meshU,
+        boundaryU,
+        edges_U,
+        meshP,
+        boundaryP,
+        edges_P,
+        material,
+        BC_U,
+        BC_P,
+        sumTime,
+        dt,
     ):
         sumStep = int(sumTime // dt)
         mnodeU = meshU.cells.shape[1]
@@ -35,9 +46,13 @@ class FEM_Solver_hydroDynamic(FEM_Solve):
         sol_old = np.concatenate((BC_U.umat0, BC_U.vmat0), axis=1)
         sol_old = sol_old.reshape(1, -1).T
 
-        fixNodeU = np.unique(boundaryU[:, 1:])
-        fixNodeP = np.unique(boundaryP[:, 1:])
-        fixNode = np.sort(
+        fixNodeU = np.concatenate(
+            ([np.unique(boundaryU[boundaryU[:, 0] == edge, 1:]) for edge in edges_U])
+        )
+        fixNodeP = np.concatenate(
+            ([np.unique(boundaryP[boundaryP[:, 0] == edge, 1:]) for edge in edges_P])
+        )
+        fixNode = np.unique(
             np.concatenate(
                 (
                     # only for 2 dimension
@@ -54,7 +69,7 @@ class FEM_Solver_hydroDynamic(FEM_Solve):
         tmp_p = np.concatenate((BC_P.pmat0, BC_P.pmat0), axis=1)
         tmp_p = tmp_p.reshape(1, -1).T
         sol_old = np.concatenate((sol_old, tmp_p), axis=0)
-        assert sol_old.shape[0] == len_sol
+        assert sol_old.shape[0] == len_sol and sol_old.shape[1] == 1
         sol_new = sol_old
 
         sol_mat = np.zeros((len_sol, sumStep))
@@ -143,19 +158,26 @@ class FEM_Solver_hydroDynamic(FEM_Solve):
                 ).tocsr()
                 Gjacob += K_tot
 
+                free = np.ix_(freeNode, freeNode)
+                fix = np.ix_(freeNode, fixNode)
+                free_sol = np.ix_(freeNode, [t - 1])
                 delta = sci.sparse.linalg.spsolve(
-                    A=dt * Gjacob + GM_time,
-                    b=(dt * K_tot + GM_time) @ sol_old - (GM_time @ sol_mat[:, t - 1]),
+                    A=dt * Gjacob[free] + GM_time[free],
+                    b=(dt * K_tot[free] + GM_time[free]) @ sol_old[freeNode]
+                    - (
+                        GM_time[free] @ sol_mat[free_sol]
+                        + dt * (-K_tot[fix] @ sol_old[fixNode])
+                    ),
                 )
 
                 # FIXME: keep boundary node values static
-                sol_new[freeNode] = sol_old[freeNode] - delta
+                sol_new[freeNode] = sol_old[freeNode] - delta.reshape(-1, 1)
                 sol_old[freeNode] = sol_new[freeNode]
-                residual = np.max(abs(delta[freeNode].ravel()))
+                residual = np.max(abs(delta.ravel()))
                 print(f"t = {t * dt}s, step = {n}, residual = {residual}.")
                 if residual < tol:
                     break
             # store field values
-            sol_mat[:, t] = sol_new
+            sol_mat[:, t] = sol_new.ravel()
 
         return sol_mat

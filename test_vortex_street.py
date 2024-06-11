@@ -95,7 +95,22 @@ BC_P.transHydroPressure(meshP=meshP, boundaryP=boundaryP)  # initial pressure at
 sumTime, dt = 8, 0.01
 Fe_analysis = fem.FEM_Solver_hydroDynamic()
 solution = Fe_analysis.FEM_NS(
-    meshU, boundaryU, meshP, boundaryP, material, BC_U, BC_P, sumTime, dt
+    # U parameters
+    meshU,
+    boundaryU,
+    edges_U,
+    # P parameters
+    meshP,
+    boundaryP,
+    edges_P,
+    # physical property
+    material,
+    # boundary condition
+    BC_U,
+    BC_P,
+    # time steps
+    sumTime,
+    dt,
 )
 
 # 后处理

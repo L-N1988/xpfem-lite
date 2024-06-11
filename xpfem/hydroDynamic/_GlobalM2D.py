@@ -15,6 +15,7 @@ class GlobalM2D:
         assert mnodeU == 6
 
         nnz = sumElem * (mnodeU * self.ndim) * (mnodeU * self.ndim)
+        elemDOF = (mnodeU * self.ndim) * (mnodeU * self.ndim)
 
         u = np.zeros(nnz, dtype="int64")
         v = np.zeros(nnz, dtype="int64")
@@ -33,15 +34,17 @@ class GlobalM2D:
             ndfID[0 :: self.ndim] = nodeID * self.ndim
             ndfID[1 :: self.ndim] = nodeID * self.ndim + 1
             ddd = np.tile(ndfID, (2 * mnodeU, 1))  # meadningless tmp variable
-            # FIXME: why use concate instead of assigning values
-            # the first nnz entries are all zeros??? for what
-            # u, v, a的前nnz项均为0，后续以u, v为下标创建稀疏矩阵仅是将前nnz个0项求和后累加到[0, 0]的位置
-            # 因此完全无必要预先申请nnz大小的向量
             # TODO: reduce u, v, a length
             #  'F' means to flatten in column-major (Fortran-style) order.
-            u = np.concatenate((u, ddd.flatten("F")))
-            v = np.concatenate((v, np.tile(ndfID, self.ndim * mnodeU)))
-            a = np.concatenate((a, K.flatten("C")))  # row-major order
+            u[elemID * elemDOF : (elemID + 1) * elemDOF] = ddd.flatten("F")
+            v[elemID * elemDOF : (elemID + 1) * elemDOF] = np.tile(
+                ndfID, self.ndim * mnodeU
+            )
+            # 'C' means to flatten in row-major (C-style) order.
+            a[elemID * elemDOF : (elemID + 1) * elemDOF] = K.flatten("C")
+            # u = np.concatenate((u, ddd.flatten("F")))
+            # v = np.concatenate((v, np.tile(ndfID, self.ndim * mnodeU)))
+            # a = np.concatenate((a, K.flatten("C")))  # row-major order
 
         return u, v, a
 
