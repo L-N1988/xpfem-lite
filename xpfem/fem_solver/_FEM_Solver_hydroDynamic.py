@@ -34,6 +34,22 @@ class FEM_Solver_hydroDynamic(FEM_Solve):
 
         sol_old = np.concatenate((BC_U.umat0, BC_U.vmat0), axis=1)
         sol_old = sol_old.reshape(1, -1).T
+
+        fixNodeU = np.unique(boundaryU[:, 1:])
+        fixNodeP = np.unique(boundaryP[:, 1:])
+        fixNode = np.sort(
+            np.concatenate(
+                (
+                    # only for 2 dimension
+                    fixNodeU * 2,
+                    fixNodeU * 2 + 1,
+                    len_sol_u + len_sol_v + fixNodeP * 2,
+                    len_sol_u + len_sol_v + fixNodeP * 2 + 1,
+                )
+            )
+        )
+        freeNode = np.delete(np.array(range(len_sol)), fixNode)
+
         # duplicate pressure in x, y term to match grad pressure in u and v equation
         tmp_p = np.concatenate((BC_P.pmat0, BC_P.pmat0), axis=1)
         tmp_p = tmp_p.reshape(1, -1).T
@@ -106,6 +122,8 @@ class FEM_Solver_hydroDynamic(FEM_Solve):
 
         maxIteration = 300
         tol = 1e-12  # iteration error tolerance
+        GK_nc = GK_diffusion + GK_cont + GK_pressure_grad
+
         for t in range(1, sumStep + 1):
             # use newton method to solve nnon-linear convective term
             for n in range(maxIteration):
@@ -116,7 +134,7 @@ class FEM_Solver_hydroDynamic(FEM_Solve):
                     (GC_conv_a, (GC_conv_u, GC_conv_v)), shape=(len_sol, len_sol)
                 ).tocsr()
                 # assemble non-convective and convective term matrix
-                K_tot = GK_diffusion + GK_cont + GK_pressure_grad + GC_convec
+                K_tot = GK_nc + GC_convec
 
                 # Jacobian matrix for newton method
                 GJacob_u, GJacob_v, GJacob_a = GJ.GJacob(mesh=meshU, U=u_old, V=v_old)
@@ -131,9 +149,9 @@ class FEM_Solver_hydroDynamic(FEM_Solve):
                 )
 
                 # FIXME: keep boundary node values static
-                sol_new = sol_old - delta
-                sol_old = sol_new
-                residual = np.max(abs(delta.ravel()))
+                sol_new[freeNode] = sol_old[freeNode] - delta
+                sol_old[freeNode] = sol_new[freeNode]
+                residual = np.max(abs(delta[freeNode].ravel()))
                 print(f"t = {t * dt}s, step = {n}, residual = {residual}.")
                 if residual < tol:
                     break
