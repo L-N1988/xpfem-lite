@@ -17,8 +17,8 @@ class GlobalM2D:
         node = region.mesh.points
         umat = region.umat
         sumNode = region.mesh.sumNode
-        
-        assert(ndim == 2)
+
+        assert ndim == 2
 
         sumElem = elem.shape[0]
 
@@ -45,9 +45,11 @@ class GlobalM2D:
                 # FIXME: not concate vector, assign values directly
                 u = np.concatenate((u, tmp.flatten("F")))
                 v = np.concatenate((v, np.tile(ndfID, self.ndim * self.mnode)))
-                a = np.concatenate((a, Me.flatten("F")))
-        
-        M = sci.sparse.coo_matrix((a, (u, v)), shape=(sumNode * ndim, sumNode * ndim)).tocsr()
+                a = np.concatenate((a, Me.flatten("C")))
+
+        M = sci.sparse.coo_matrix(
+            (a, (u, v)), shape=(sumNode * ndim, sumNode * ndim)
+        ).tocsr()
         return M
 
     def elemM2D(self, x, y, rho):
