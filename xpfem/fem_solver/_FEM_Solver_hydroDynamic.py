@@ -1,3 +1,5 @@
+import time
+
 import numpy as np
 import scipy as sci
 
@@ -54,15 +56,21 @@ class FEM_Solver_hydroDynamic(FEM_Solve):
             pass
 
         # process non-convective term: diffusion term, pressure gradient term and continuous equation
-        # TODO: remember to multiply viscosity nu
         # comment following lines to accelerate debuging
+        # FIXME: function too slow!!!!
+        print("Building stiffness matrix for diffusion term")
+        t = time.time()
         GK_diffusion_u, GK_diffusion_v, GK_diffusion_a = GK.GK_dndn(mesh=meshU)
         GK_diffusion = sci.sparse.coo_matrix(
             (material.nu * GK_diffusion_a, (GK_diffusion_u, GK_diffusion_v)),
             shape=(len_sol, len_sol),
-        )
+        ).tocsr()
+        elapsed = time.time() - t
+        print(f"done in {elapsed:.3f} s.")
 
         # TODO: remember to multiply density 1/rho
+        print("Building matrix for pressure gradient term")
+        t = time.time()
         GK_pressure_grad_u, GK_pressure_grad_v, GK_pressure_grad_a = GK.GK_ndn(
             mesh1=meshU, mesh2=meshP
         )
@@ -72,19 +80,29 @@ class FEM_Solver_hydroDynamic(FEM_Solve):
                 (GK_pressure_grad_u, len_sol_u + len_sol_v + GK_pressure_grad_v),
             ),
             shape=(len_sol, len_sol),
-        )
+        ).tocsr()
+        elapsed = time.time() - t
+        print(f"done in {elapsed:.3f} s.")
+
         # continuity equation (bottom left corner block)
+        print("Building matrix for continuity equation")
+        t = time.time()
         GK_cont_u, GK_cont_v, GK_cont_a = GK.GK_ndn(mesh1=meshP, mesh2=meshU)
         GK_cont = sci.sparse.coo_matrix(
             (GK_cont_a, (len_sol_u + len_sol_v + GK_cont_u, GK_cont_v)),
             shape=(len_sol, len_sol),
-        )
+        ).tocsr()
+        elapsed = time.time() - t
+        print(f"done in {elapsed:.3f} s.")
 
-        # process time derivative term
+        # time derivative term
+        print("Building mass matrix for time derivative term")
         GM_time_u, GM_time_v, GM_time_a = GM.GM_nn(mesh=meshU)
         GM_time = sci.sparse.coo_matrix(
             (GM_time_a, (GM_time_u, GM_time_v)), shape=(len_sol, len_sol)
-        )
+        ).tocsr()
+        elapsed = time.time() - t
+        print(f"done in {elapsed:.3f} s.")
 
         maxIteration = 300
         tol = 1e-12  # iteration error tolerance
