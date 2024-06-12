@@ -6,3 +6,4 @@ xpfem/*/__pycache__
 .pdbrc
 *.wlnb
 *.gif
+*.csv

@@ -134,7 +134,7 @@ class FEM_Solver_hydroDynamic(FEM_Solve):
         tol = 1e-12  # iteration error tolerance
         GK_nc = GK_diffusion + GK_cont + GK_pressure_grad
 
-        for t in range(1, sumStep + 1):
+        for t in range(1, sumStep):
             # use newton method to solve nnon-linear convective term
             for n in range(maxIteration):
                 u_old = sol_old[: (len_sol_u + len_sol_v)][::2]

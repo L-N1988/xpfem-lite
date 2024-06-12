@@ -58,9 +58,11 @@ class FEM_Solver_linearElasticity(FEM_Solve):
         if ndim == 2:
             globalK = linearElasticity.GlobalK2D(mnode)
             globalM = linearElasticity.GlobalM2D(mnode)
-        else:
+        elif ndim == 3:
             globalK = linearElasticity.GlobalK3D(mnode)
             globalM = linearElasticity.GlobalM3D(mnode)
+        else:
+            pass
 
         GK_u, GK_v, GK_a = globalK.GK(
             region

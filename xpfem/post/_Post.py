@@ -39,15 +39,18 @@ class Post:
         elem = region.mesh.cells
         celltypes = np.empty(sumElem, dtype=np.uint8)
         if self.ndim == 2:
-            if self.mnode == 4:
+            if self.mnode == 3:
+                celltypes[:] = vtk.VTK_TRIANGLE
+            elif self.mnode == 4:
                 celltypes[:] = vtk.VTK_QUAD  # 4节点二维单元
+            elif self.mnode == 6:
+                celltypes[:] = vtk.VTK_QUADRATIC_TRIANGLE
+            elif self.mnode == 8:
+                celltypes[:] = vtk.VTK_QUADRATIC_QUAD  # 8节点二维单元
         else:
             celltypes[:] = vtk.VTK_HEXAHEDRON  # 8节点三维单元
 
-        if self.ndim == 2:
-            elemNew = elem[:, 0:4]
-        else:
-            elemNew = elem[:, 0:8]
+        elemNew = elem[:, 0 : self.mnode]
         head = np.ones((elemNew.shape[0], 1), int) * elemNew.shape[1]
 
         dargs = dict(
@@ -72,6 +75,70 @@ class Post:
         )
         pl.show()
 
+    def showScalar_steps(
+        self,
+        region,
+        scalar_mat,
+        name,
+        gifname="displacement.gif",
+        clim=[0, 1],
+        title=None,
+    ):
+        # 显示标量
+        sumElem = region.mesh.sumElem
+        node = region.mesh.points
+        elem = region.mesh.cells
+        celltypes = np.empty(sumElem, dtype=np.uint8)
+        sumStep = scalar_mat.shape[1]
+
+        if self.ndim == 2:
+            if self.mnode == 3:
+                celltypes[:] = vtk.VTK_TRIANGLE
+            elif self.mnode == 4:
+                celltypes[:] = vtk.VTK_QUAD  # 4节点二维单元
+            elif self.mnode == 6:
+                celltypes[:] = vtk.VTK_QUADRATIC_TRIANGLE
+            elif self.mnode == 8:
+                celltypes[:] = vtk.VTK_QUADRATIC_QUAD  # 8节点二维单元
+        else:
+            celltypes[:] = vtk.VTK_HEXAHEDRON  # 8节点三维单元
+
+        elemNew = elem[:, 0 : self.mnode]
+        head = np.ones((elemNew.shape[0], 1), int) * elemNew.shape[1]
+
+        dargs = dict(
+            cmap="coolwarm",
+            show_scalar_bar=True,
+            scalar_bar_args={"title": name, "color": "k"},
+            clim=clim,
+        )
+        if self.ndim == 2:
+            node = np.concatenate((node, np.zeros((node.shape[0], 1), "float")), axis=1)
+        mesh = pv.UnstructuredGrid(np.hstack((head, elemNew)), celltypes, node)
+        mesh.point_data["pressure"] = scalar_mat[:, 0]
+
+        pl = pv.Plotter()
+        pl.add_mesh(mesh, scalars="pressure", **dargs, show_edges=True)
+        pl.background_color = "white"
+        pl.add_camera_orientation_widget()
+        if self.ndim == 2:
+            pl.view_xy()
+
+        # open GIF
+        pl.open_gif(gifname)
+
+        for step in range(1, sumStep):
+            text_actor = pl.add_text(
+                "Frame # " + str(step), position="lower_left", color="k"
+            )
+            mesh.point_data["pressure"] = scalar_mat[:, step - 1]
+            # Write a frame. This triggers a render.
+            pl.write_frame()
+            pl.remove_actor(text_actor)
+
+        # Closes and finalizes movie
+        pl.close()
+
     def showDisplacement(
         self,
         region,
@@ -89,11 +156,18 @@ class Post:
         elem = region.mesh.cells
         celltypes = np.empty(sumElem, dtype=np.uint8)
         if self.ndim == 2:
-            if self.mnode == 4:
+            if self.mnode == 3:
+                celltypes[:] = vtk.VTK_TRIANGLE
+            elif self.mnode == 4:
                 celltypes[:] = vtk.VTK_QUAD  # 4节点二维单元
+            elif self.mnode == 6:
+                celltypes[:] = vtk.VTK_QUADRATIC_TRIANGLE
+            elif self.mnode == 8:
+                celltypes[:] = vtk.VTK_QUADRATIC_QUAD  # 8节点二维单元
         else:
             celltypes[:] = vtk.VTK_HEXAHEDRON  # 8节点三维单元
 
+        elemNew = elem[:, 0 : self.mnode]
         if show_deformed:
             # for visual effect, the bigger scale, the more obvious displacement
             node_deformed = node + np.reshape(displacement, (-1, self.ndim)) * scale
@@ -104,11 +178,9 @@ class Post:
                 )
 
         if self.ndim == 2:
-            elemNew = elem[:, 0:4]
             ux = displacement[0::2]
             uy = displacement[1::2]
         else:
-            elemNew = elem[:, 0:8]
             ux = displacement[0::3]
             uy = displacement[1::3]
             uz = displacement[2::3]
@@ -225,6 +297,9 @@ class Post:
         scale=1.0,
         show_shade=False,
         opacity=0.2,
+        name="displacement.gif",
+        clim=[0, 1],
+        title=None,
     ):
         # 显示位移，二维和三维
         node = region.mesh.points
@@ -238,14 +313,20 @@ class Post:
             cmap="coolwarm",
             show_scalar_bar=True,
             scalar_bar_args={"title": direction, "color": "k"},
-            clim=[0, 1e-3],
+            clim=clim,
         )
 
         if self.ndim == 2:
             # set 2D nodes' all z direction to 0
             node = np.concatenate((node, np.zeros((node.shape[0], 1), "float")), axis=1)
-            if self.mnode == 4:
+            if self.mnode == 3:
+                celltypes[:] = vtk.VTK_TRIANGLE
+            elif self.mnode == 4:
                 celltypes[:] = vtk.VTK_QUAD  # 4节点二维单元
+            elif self.mnode == 6:
+                celltypes[:] = vtk.VTK_QUADRATIC_TRIANGLE
+            elif self.mnode == 8:
+                celltypes[:] = vtk.VTK_QUADRATIC_QUAD  # 8节点二维单元
         else:
             celltypes[:] = vtk.VTK_HEXAHEDRON  # 8节点三维单元
 
@@ -303,14 +384,20 @@ class Post:
             pl = pv.Plotter()
             pl.add_mesh(mesh, **dargs, show_edges=True)
             pl.background_color = "white"
-            pl.add_text("X Displacement", color="k")
+            if title is None:
+                pl.add_text("X Displacement", color="k")
+            else:
+                pl.add_text(title, color="k")
 
         elif direction == "y":
             mesh.point_data.active_scalars_name = "y"
             pl = pv.Plotter()
             pl.add_mesh(mesh, **dargs, show_edges=True)
             pl.background_color = "white"
-            pl.add_text("Y Displacement", color="k")
+            if title is None:
+                pl.add_text("Y Displacement", color="k")
+            else:
+                pl.add_text(title, color="k")
 
         elif direction == "z":
             mesh.point_data.active_scalars_name = "z"
@@ -324,14 +411,17 @@ class Post:
             pl = pv.Plotter()
             pl.add_mesh(mesh, **dargs, show_edges=True)
             pl.background_color = "white"
-            pl.add_text("Total Displacement", color="k")
+            if title is None:
+                pl.add_text("Total Displacement", color="k")
+            else:
+                pl.add_text(title, color="k")
 
         assert pl.mesh.points.shape[0] == sumNode
         # 检查返回的points坐标值是否与node编号所对应
         assert np.sum(np.concatenate(pl.mesh.points - node)) == 0
 
         # Open a gif
-        pl.open_gif("test_dynamic.gif")
+        pl.open_gif(name)
 
         for step in range(sumStep):
             text_actor = pl.add_text(
@@ -343,7 +433,7 @@ class Post:
             if self.ndim == 2:
                 # set 2D nodes' all z direction to 0, use hstack() can get same result
                 displacement = np.concatenate(
-                    (displacement, np.zeros((node.shape[0], 1), "float")), axis=1
+                    (displacement, np.zeros((node.shape[0], 1), "float32")), axis=1
                 )
 
             # ATTENTION: different data format in showDisplacement()
@@ -353,7 +443,11 @@ class Post:
 
             # FIXME: 更改mesh变量的名称, mesh subclass is ambiguous with mesh variable
             # Update coordinates
-            pl.mesh.points += displacement * scale
+            # FIXME: check pl.mesh.points vs mesh.points
+            if show_deformed:
+                mesh.points += displacement * scale
+            else:
+                pass
 
             # Update displacements
             mesh.point_data["x"] = ux

@@ -1,0 +1,13 @@
+
+ LIST ELEMENT SURFACE LOAD PRES FOR ALL SELECTED ELEMENTS
+
+
+ ELEMENT  LKEY     FACE NODES     REAL       IMAGINARY
+      14     3         126       500.00      0.0000                   
+                       128       275.00      0.0000    
+      15     4         128       275.00      0.0000                   
+                       122       50.000      0.0000    
+      53     2         131       275.00      0.0000                   
+                       126       500.00      0.0000    
+      56     2         118       50.000      0.0000                   
+                       131       275.00      0.0000    

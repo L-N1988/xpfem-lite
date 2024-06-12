@@ -1,0 +1,50 @@
+/COM,ANSYS RELEASE 2022 R1           BUILD 22.1      UP20211129       20:30:21
+
+ *** FATAL ***                           CP =       0.281   TIME= 20:30:23
+ No recommended GPU devices have been detected on machine HPW.  Only     
+ Tesla-series, A10/A16/A30/A40/A100, Quadro GP100/GV100/RTX6000/RTX8000  
+ or RTX A4000/A5000/A6000 GPU devices are recommended at this release.   
+ For optimal performance, install a recommended GPU device in this       
+ machine.  If you wish to use an alternative GPU device, please review   
+ the recommendations in the section titled "Requirements for the GPU     
+ Accelerator in Mechanical APDL" in the Installation Guide for your      
+ platform.                                                               
+
+ ************************************************************************
+ The above error is non-recoverable by ANSYS                             
+  ANSYS run terminated by the indicated error                            
+  Current data base saved if possible.                                   
+ ************************************************************************
+/COM,ANSYS RELEASE 2022 R1           BUILD 22.1      UP20211129       20:31:05
+
+ *** FATAL ***                           CP =       0.250   TIME= 20:31:07
+ No recommended GPU devices have been detected on machine HPW.  Only     
+ Tesla-series, A10/A16/A30/A40/A100, Quadro GP100/GV100/RTX6000/RTX8000  
+ or RTX A4000/A5000/A6000 GPU devices are recommended at this release.   
+ For optimal performance, install a recommended GPU device in this       
+ machine.  If you wish to use an alternative GPU device, please review   
+ the recommendations in the section titled "Requirements for the GPU     
+ Accelerator in Mechanical APDL" in the Installation Guide for your      
+ platform.                                                               
+
+ ************************************************************************
+ The above error is non-recoverable by ANSYS                             
+  ANSYS run terminated by the indicated error                            
+  Current data base saved if possible.                                   
+ ************************************************************************
+/COM,ANSYS RELEASE 2022 R1           BUILD 22.1      UP20211129       20:31:35
+
+ *** WARNING ***                         CP =       2.844   TIME= 20:48:58
+ This function requires that files currently open be closed.             
+ Executing the function will exit the preprocessor.                      
+
+ *** WARNING ***                         CP =       2.859   TIME= 20:49:10
+ This function requires that files currently open be closed.             
+ Executing the function will exit the preprocessor.                      
+
+ *** WARNING ***                         CP =      11.594   TIME= 21:58:04
+ This function requires that files currently open be closed.             
+ Executing the function will exit the general postprocessor.             
+
+ *** WARNING ***                         CP =      14.781   TIME= 22:02:43
+ The requested S data is not available.  The PLNSOL command is ignored.  
