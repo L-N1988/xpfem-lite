@@ -88,7 +88,6 @@ class FEM_Solver_hydroDynamic(FEM_Solve):
 
         # process non-convective term: diffusion term, pressure gradient term and continuous equation
         # comment following lines to accelerate debuging
-        # FIXME: function too slow!!!!
         print("Building stiffness matrix for diffusion term")
         t = time.time()
         GK_diffusion_u, GK_diffusion_v, GK_diffusion_a = GK.GK_dndn(mesh=meshU)

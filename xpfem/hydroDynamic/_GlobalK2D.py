@@ -36,10 +36,6 @@ class GlobalK2D:
             ndfID = np.zeros(self.ndim * mnodeU)
             ndfID[0 :: self.ndim] = nodeID * self.ndim
             ndfID[1 :: self.ndim] = nodeID * self.ndim + 1
-            # FIXME: why use concate instead of assigning values
-            # the first nnz entries are all zeros??? for what
-            # u, v, a的前nnz项均为0，后续以u, v为下标创建稀疏矩阵仅是将前nnz个0项求和后累加到[0, 0]的位置
-            # 因此完全无必要预先申请nnz大小的向量
             # TODO: reduce u, v, a length
             #  'F' means to flatten in column-major (Fortran- style) order.
             ddd = np.tile(ndfID, (self.ndim * mnodeU, 1))  # meadningless tmp variable
@@ -69,7 +65,18 @@ class GlobalK2D:
             xi = xi_coeff[i]
             eta = eta_coeff[i]
             J, B = self.elemB_dndn2D(x, y, xi, eta, mnodeU)
-            Ke += w[i] * B.T @ B * np.linalg.det(J)
+            tmp = B.T @ B
+            beta = np.zeros_like(Ke)
+            # weird calculation
+            for j in range(mnodeU):
+                beta[j * self.ndim, ::2] = (
+                    tmp[j * self.ndim, ::2] + tmp[j * self.ndim + 1, 1::2]
+                )
+                beta[j * self.ndim + 1, 1::2] = (
+                    tmp[j * self.ndim, ::2] + tmp[j * self.ndim + 1, 1::2]
+                )
+            # Ke += w[i] * B.T @ B * np.linalg.det(J)
+            Ke += w[i] * beta * np.linalg.det(J)
 
         return Ke
 
@@ -116,8 +123,6 @@ class GlobalK2D:
         for elemID in range(sumElem):
             K = self.elemK_ndn2D(x[elemID, :], y[elemID, :], mnodeU, mnodeP)
 
-            # FIXME: 压力梯度项的行坐标需要与速度项的行坐标对应，因此压力场的网格必须与流速场的网格单元重合
-            # 流场单元的前3个单元为角点,压力场单元为三角单元
             # ndfID for P and uv respectively
             nodeID_P = elemsP[elemID, :]
             nodeID_U = elemsU[elemID, :]
