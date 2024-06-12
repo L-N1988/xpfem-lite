@@ -109,8 +109,15 @@ class GlobalK2D:
         sumElem = elemsP.shape[0]
 
         # number of nonzero items
-        nnz = sumElem * (mnodeU * self.ndim) * (mnodeP * self.ndim)
-        elemDOF = (mnodeU * self.ndim) * (mnodeP * self.ndim)
+        if mnodeP < mnodeU:
+            # for pressure gradient
+            nnz = sumElem * (mnodeU * self.ndim) * mnodeP
+            elemDOF = (mnodeU * self.ndim) * mnodeP
+        else:
+            # for continuity equation
+            # u is p, p is u misleading...
+            nnz = sumElem * (mnodeU) * (mnodeP * self.ndim)
+            elemDOF = (mnodeU) * (mnodeP * self.ndim)
         u = np.zeros(nnz, dtype="int64")
         v = np.zeros(nnz, dtype="int64")
         a = np.zeros(nnz)
@@ -125,29 +132,47 @@ class GlobalK2D:
 
             # ndfID for P and uv respectively
             nodeID_P = elemsP[elemID, :]
-            nodeID_U = elemsU[elemID, :]
-            ndfID_P = np.zeros(self.ndim * mnodeP)
-            ndfID_U = np.zeros(self.ndim * mnodeU)
+            if mnodeP < mnodeU:
+                nodeID_U = elemsU[elemID, :]
+                ndfID_U = np.zeros(self.ndim * mnodeU)
+                ndfID_U[0 :: self.ndim] = nodeID_U * self.ndim
+                ndfID_U[1 :: self.ndim] = nodeID_U * self.ndim + 1
 
-            ndfID_P[0 :: self.ndim] = nodeID_P * self.ndim
-            ndfID_P[1 :: self.ndim] = nodeID_P * self.ndim + 1
+                ndfID_P = np.zeros(mnodeP)
+                ndfID_P[:] = nodeID_P
 
-            ndfID_U[0 :: self.ndim] = nodeID_U * self.ndim
-            ndfID_U[1 :: self.ndim] = nodeID_U * self.ndim + 1
+                foo = np.tile(ndfID_U, (mnodeP, 1))
+                bar = np.tile(ndfID_P, self.ndim * mnodeU)  # meadningless tmp variable
+                # 'F' means to flatten in column-major (Fortran-style) order.
+                u[elemID * elemDOF : (elemID + 1) * elemDOF] = foo.flatten("F")
+                v[elemID * elemDOF : (elemID + 1) * elemDOF] = bar
+                # 'C' means to flatten in row-major (C-style) order.
+                a[elemID * elemDOF : (elemID + 1) * elemDOF] = K.flatten("C")
+            else:
+                nodeID_U = elemsU[elemID, :]
+                ndfID_U = np.zeros(mnodeU)
+                ndfID_U[:] = nodeID_U
 
-            foo = np.tile(ndfID_U, (self.ndim * mnodeP, 1))  # meadningless tmp variable
-            bar = np.tile(ndfID_P, self.ndim * mnodeU)  # meadningless tmp variable
-            # 'F' means to flatten in column-major (Fortran-style) order.
-            u[elemID * elemDOF : (elemID + 1) * elemDOF] = foo.flatten("F")
-            v[elemID * elemDOF : (elemID + 1) * elemDOF] = bar
-            # 'C' means to flatten in row-major (C-style) order.
-            a[elemID * elemDOF : (elemID + 1) * elemDOF] = K.flatten("C")
+                ndfID_P = np.zeros(self.ndim * mnodeP)
+                ndfID_P[0 :: self.ndim] = nodeID_P * self.ndim
+                ndfID_P[1 :: self.ndim] = nodeID_P * self.ndim + 1
+
+                foo = np.tile(ndfID_U, (self.ndim * mnodeP, 1))
+                bar = np.tile(ndfID_P, mnodeU)  # meadningless tmp variable
+                # 'F' means to flatten in column-major (Fortran-style) order.
+                u[elemID * elemDOF : (elemID + 1) * elemDOF] = foo.flatten("F")
+                v[elemID * elemDOF : (elemID + 1) * elemDOF] = bar
+                # 'C' means to flatten in row-major (C-style) order.
+                a[elemID * elemDOF : (elemID + 1) * elemDOF] = K.flatten("C")
 
         assert u.shape[0] == v.shape[0] and u.shape[0] == a.shape[0]
         return u, v, a
 
     def elemK_ndn2D(self, x, y, mnodeU, mnodeP):
-        Ke = np.zeros((mnodeU * self.ndim, mnodeP * self.ndim))
+        if mnodeP < mnodeU:
+            Ke = np.zeros((mnodeU * self.ndim, mnodeP))
+        else:
+            Ke = np.zeros((mnodeU, mnodeP * self.ndim))
         nip = 4
         w = np.array([-27 / 96, 25 / 96, 25 / 96, 25 / 96])
         xi_coeff = np.array([1 / 3, 0.2, 0.2, 0.6])
@@ -157,7 +182,18 @@ class GlobalK2D:
             xi = xi_coeff[i]
             eta = eta_coeff[i]
             J, A, B = self.elemB_ndn2D(x, y, xi, eta, mnodeU, mnodeP)
-            Ke += w[i] * A.T @ B * np.linalg.det(J)
+            if mnodeP < mnodeU:
+                # for pressure gradient
+                tmp = np.zeros((self.ndim, mnodeP))
+                tmp[0, :] = B[0, ::2].ravel()
+                tmp[1, :] = B[1, 1::2].ravel()
+                Ke += w[i] * A.T @ tmp * np.linalg.det(J)
+            else:
+                # for continuity equation
+                tmp = np.zeros((self.ndim, mnodeU))
+                tmp[0, :] = A[0, ::2].ravel()
+                tmp[1, :] = A[1, 1::2].ravel()
+                Ke += w[i] * tmp.T @ B * np.linalg.det(J)
 
         return Ke
 

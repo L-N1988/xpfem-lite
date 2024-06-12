@@ -41,7 +41,7 @@ class FEM_Solver_hydroDynamic(FEM_Solve):
             BC_U.vmat0.shape[0],
             BC_P.pmat0.shape[0],
         )
-        len_sol = len_sol_u + len_sol_v + len_sol_p + len_sol_p
+        len_sol = len_sol_u + len_sol_v + len_sol_p
 
         sol_old = np.concatenate((BC_U.umat0, BC_U.vmat0), axis=1)
         sol_old = sol_old.reshape(1, -1).T
@@ -58,17 +58,13 @@ class FEM_Solver_hydroDynamic(FEM_Solve):
                     # only for 2 dimension
                     fixNodeU * 2,
                     fixNodeU * 2 + 1,
-                    len_sol_u + len_sol_v + fixNodeP * 2,
-                    len_sol_u + len_sol_v + fixNodeP * 2 + 1,
+                    len_sol_u + len_sol_v + fixNodeP,
                 )
             )
         )
         freeNode = np.delete(np.array(range(len_sol)), fixNode)
 
-        # duplicate pressure in x, y term to match grad pressure in u and v equation
-        tmp_p = np.concatenate((BC_P.pmat0, BC_P.pmat0), axis=1)
-        tmp_p = tmp_p.reshape(1, -1).T
-        sol_old = np.concatenate((sol_old, tmp_p), axis=0)
+        sol_old = np.concatenate((sol_old, BC_P.pmat0), axis=0)
         assert sol_old.shape[0] == len_sol and sol_old.shape[1] == 1
         sol_new = sol_old
 
