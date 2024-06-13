@@ -90,20 +90,20 @@ np.savetxt("L-shape.csv", Fe_analysis.u, delimiter=",")  # save displacement in 
 
 # 后处理
 post = fem.Post(ndim, mnode)
-# post.showDisplacement(
-#     region, Fe_analysis.u[:, 10], direction="sum"
-# )  # direction: x,y,z,sum,all
-post.showDisplacement_steps(
-    region,
-    Fe_analysis.u,
-    direction="sum",
-    show_deformed=True,
-    scale=1e-1,
-    show_shade=False,
-    opacity=0.1,
-    name="L-shape.gif",
-    clim=[0, 0.1],
+post.showDisplacement(
+    region, Fe_analysis.u[:, 0], direction="sum"
 )  # direction: x,y,z,sum,all
+# post.showDisplacement_steps(
+#     region,
+#     Fe_analysis.u,
+#     direction="sum",
+#     show_deformed=True,
+#     scale=1e-1,
+#     show_shade=False,
+#     opacity=0.1,
+#     name="L-shape.gif",
+#     clim=[0, 0.1],
+# )  # direction: x,y,z,sum,all
 
 # ux = Fe_analysis.u[0::3]
 # uy = Fe_analysis.u[1::3]

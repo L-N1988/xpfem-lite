@@ -7,3 +7,4 @@ xpfem/*/__pycache__
 *.wlnb
 *.gif
 *.csv
+*.txt

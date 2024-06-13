@@ -37,8 +37,8 @@ regionP = fem.Region(mesh=meshP, umat=pmat, ndim=ndim, mnode=mnodeP, trcounter=0
 #     show_deformed=False,
 #     direction="sum",
 #     scale=10,
-#     clim=[0, 2.5],
-#     name="u_mag_vortex.gif",
+#     clim=[-1, 2],
+#     name="u_mag_vortex_8s.gif",
 #     title="velocity magnitude",
 # )
 
@@ -49,7 +49,7 @@ regionP = fem.Region(mesh=meshP, umat=pmat, ndim=ndim, mnode=mnodeP, trcounter=0
 #     direction="x",
 #     scale=10,
 #     clim=[0, 2.5],
-#     name="u_vortex.gif",
+#     name="u_vortex_8s.gif",
 #     title="U",
 # )
 
@@ -60,15 +60,16 @@ regionP = fem.Region(mesh=meshP, umat=pmat, ndim=ndim, mnode=mnodeP, trcounter=0
 #     direction="y",
 #     scale=10,
 #     clim=[0, 0.5],
-#     name="v_vortex.gif",
+#     name="v_vortex_8s.gif",
 #     title="V",
 # )
 
 # postP.showScalar(region=regionP, scalar=pmat[:, 80], name="Pressure field")
+
 postP.showScalar_steps(
     region=regionP,
     scalar_mat=pmat,
     name="pressure",
-    gifname="pressure_vortex.gif",
-    clim=[-0.5, 0.5],
+    gifname="pressure_vortex_8s.gif",
+    clim=[-0.3, 0.3],
 )
